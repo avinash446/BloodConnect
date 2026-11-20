@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, mark, csrf %}
+{# Split-screen layout used by every login / registration page #}
+{% block shell %}
+<div class="auth">
+  <aside class="auth-side">
+    <a class="brand" href="{{ url_for('public.index') }}">{{ mark() }}<span>Blood<b>Connect</b></span></a>
+    <div class="pitch">
+      <div class="role-pill">{{ icon(role_icon) }} {{ role_label }}</div>
+      <h2>{% block pitch_title %}{% endblock %}</h2>
+      <ul>{% block pitch_points %}{% endblock %}</ul>
+    </div>
+    <small style="position:relative;z-index:1;color:#c9a9b1"><a href="{{ url_for('public.index') }}" style="color:#e9d6db">&larr; Back to home</a></small>
+  </aside>
+  <section class="auth-main"><div class="auth-box {% block box_class %}{% endblock %}">
+    {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}
+    <div class="auth-flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}" role="alert"><span>{{ m }}</span><button type="button" data-dismiss aria-label="Dismiss">&times;</button></div>{% endfor %}</div>
+    {% endif %}{% endwith %}
+    {% block form %}{% endblock %}
+  </div></section>
+</div>
+{% endblock %}

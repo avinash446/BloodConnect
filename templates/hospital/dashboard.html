@@ -1,0 +1,35 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, blood, empty, csrf %}
+{% block title %}Blood stock{% endblock %}
+{% block heading %}{{ me.org_name }}{% endblock %}
+{% block subheading %}<p class="sub">{{ me.org_type }} · {{ me.city }}</p>{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('hospital.donations') }}">{{ icon('heart') }} Record donation</a><a class="btn primary" href="{{ url_for('hospital.requests') }}">{{ icon('droplet') }} Open requests</a>{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat"><span class="ico">{{ icon('layers') }}</span><div><b>{{ total }}</b><span>Units in stock</span></div></div>
+  <div class="stat"><span class="ico amber">{{ icon('alert') }}</span><div><b>{{ low|length }}</b><span>Groups below {{ low_limit }} units</span></div></div>
+  <div class="stat"><span class="ico blue">{{ icon('clipboard') }}</span><div><b>{{ open_reqs }}</b><span>Open requests in {{ me.city }}</span></div></div>
+  <div class="stat"><span class="ico green">{{ icon('check-circle') }}</span><div><b>{{ fulfilled }}</b><span>Requests you fulfilled</span></div></div>
+</div>
+{% if low %}<div class="callout warn" style="margin-bottom:1.2rem">{{ icon('alert') }}<div><strong>Low stock:</strong> {{ low|join(', ') }}. Consider asking donors to visit.</div></div>{% endif %}
+<div class="card">
+  <div class="card-head"><h2>Current stock</h2><span class="muted small">Enter units in hand, then save. Visitors see these numbers.</span></div>
+  <form method="post" action="{{ url_for('hospital.update_stock') }}" data-validate novalidate>
+    {{ csrf() }}
+    <div class="stock-grid">
+      {% for g in groups %}{% set n = stock[g] %}
+      <div class="stock-cell {{ 'zero' if n == 0 else ('low' if n < low_limit) }}">
+        <div class="top">{{ blood(g, 'sm') }}<span class="small muted">{{ 'Out' if n == 0 else ('Low' if n < low_limit else 'OK') }}</span></div>
+        <label class="sr-only" for="u{{ loop.index }}">Units of {{ g }}</label>
+        <input id="u{{ loop.index }}" type="number" name="units_{{ g }}" value="{{ n }}" min="0" max="9999" required inputmode="numeric">
+      </div>{% endfor %}
+    </div>
+    <div style="margin-top:1.2rem"><button class="btn primary">Save stock</button></div>
+  </form>
+</div>
+<div class="card" style="margin-top:1.2rem">
+  <div class="card-head"><h2>Recent donations</h2><a class="btn small" href="{{ url_for('hospital.donations') }}">View all</a></div>
+  {% if recent %}<div class="table-wrap" style="border:0"><table><tbody>{% for d in recent %}<tr><td class="cell-title">{{ d.full_name }}</td><td>{{ d.units }} unit{{ 's' if d.units > 1 }}</td><td class="muted">{{ d.donated_on|dmy }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}{% call empty('heart', 'No donations recorded yet', 'Record a donation after a donor gives blood; stock updates automatically.') %}{% endcall %}{% endif %}
+</div>
+{% endblock %}

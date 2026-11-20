@@ -1,0 +1,17 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import icon %}
+{% set role_label = "Hospital or blood bank" %}{% set role_icon = "building" %}
+{% block title %}Hospital or blood bank login{% endblock %}
+{% block pitch_title %}Keep your stock visible to those who need it.{% endblock %}
+{% block pitch_points %}
+<li>{{ icon('check-circle') }}<span>Publish live units by blood group</span></li>
+<li>{{ icon('check-circle') }}<span>Fulfil requests straight from your inventory</span></li>
+<li>{{ icon('check-circle') }}<span>Record donations and update eligibility automatically</span></li>
+{% endblock %}
+{% block form %}
+{% include "auth/_login_form.html" %}
+<div class="auth-foot">
+  <span>New here? <a href="{{ url_for('hospital.register') }}">Create an account</a></span>
+  <a href="{{ url_for('public.choose_login') }}">Not a hospital? Switch</a>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, blood, empty, urgency_tag, csrf %}
+{% block title %}All requests{% endblock %}
+{% block heading %}All requests{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <div class="field"><label for="status">Status</label><select id="status" name="status" data-autosubmit><option value="">All</option>{% for s in statuses %}<option {{ 'selected' if status_f == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <noscript><button class="btn dark">Filter</button></noscript>
+</form>
+{% if rows %}<div class="table-wrap"><table><thead><tr><th>#</th><th>Patient</th><th>Group</th><th>Hospital</th><th>Needed by</th><th>Urgency</th><th>Offers</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for r in rows %}<tr><td>{{ r.request_id }}</td>
+    <td><div class="cell-title">{{ r.patient_name }}</div><div class="cell-sub">by {{ r.requester or 'deleted user' }} · {{ r.contact_phone }}</div></td>
+    <td>{{ blood(r.blood_group, 'sm') }}</td><td>{{ r.hospital_name }}<div class="cell-sub">{{ r.city }} · {{ r.units_required }} unit{{ 's' if r.units_required > 1 }}</div></td>
+    <td>{{ r.needed_by|dmy }}</td><td>{{ urgency_tag(r.urgency) }}</td><td>{{ r.offers }}</td>
+    <td><form method="post" action="{{ url_for('admin.set_request_status', rid=r.request_id) }}">{{ csrf() }}<select name="status" data-autosubmit aria-label="Status" style="width:auto;padding:.35rem .5rem">{% for s in statuses %}<option {{ 'selected' if r.status == s }}>{{ s }}</option>{% endfor %}</select></form></td>
+    <td><form method="post" action="{{ url_for('admin.delete_request', rid=r.request_id) }}" data-confirm="Remove this request?">{{ csrf() }}<button class="btn small danger" aria-label="Remove request">{{ icon('trash') }}</button></form></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="card">{% call empty('clipboard', 'No requests', 'Requests posted by patients and families appear here.') %}{% endcall %}</div>{% endif %}
+{% endblock %}

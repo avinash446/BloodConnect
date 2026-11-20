@@ -1,0 +1,123 @@
+"""Administrator console: approvals, users, requests and platform statistics."""
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort
+
+import config
+from database import query
+from routes._auth import role_login
+from utils import login_required
+
+bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+
+@bp.route("/login", methods=["GET", "POST"])
+def login():
+    return role_login("admin", "admin/login.html")
+
+
+@bp.route("/")
+@bp.route("/dashboard")
+@login_required("admin")
+def dashboard():
+    count = lambda sql: query(sql, one=True)["n"]
+    stats = {
+        "donors": count("SELECT COUNT(*) AS n FROM users WHERE role='donor'"),
+        "requesters": count("SELECT COUNT(*) AS n FROM users WHERE role='requester'"),
+        "hospitals": count("SELECT COUNT(*) AS n FROM users WHERE role='hospital' AND status='active'"),
+        "pending": count("SELECT COUNT(*) AS n FROM users WHERE role='hospital' AND status='pending'"),
+        "requests": count("SELECT COUNT(*) AS n FROM blood_requests"),
+        "open": count("SELECT COUNT(*) AS n FROM blood_requests WHERE status IN ('Pending','In Progress')"),
+        "fulfilled": count("SELECT COUNT(*) AS n FROM blood_requests WHERE status='Fulfilled'"),
+        "units": count("SELECT COALESCE(SUM(units),0) AS n FROM blood_stock"),
+    }
+    by_group = {g: 0 for g in config.BLOOD_GROUPS}
+    for r in query("SELECT blood_group, COUNT(*) AS n FROM donor_profiles GROUP BY blood_group"):
+        by_group[r["blood_group"]] = r["n"]
+    by_status = {s: 0 for s in config.REQUEST_STATUSES}
+    for r in query("SELECT status, COUNT(*) AS n FROM blood_requests GROUP BY status"):
+        by_status[r["status"]] = r["n"]
+    pending = query("SELECT u.user_id, u.full_name, u.created_at, h.org_name, h.org_type, h.license_no, u.city "
+                    "FROM users u JOIN hospital_profiles h ON h.user_id=u.user_id "
+                    "WHERE u.status='pending' ORDER BY u.created_at")
+    recent = query("SELECT user_id, full_name, role, city, status, created_at FROM users "
+                   "WHERE role<>'admin' ORDER BY user_id DESC LIMIT 6")
+    return render_template("admin/dashboard.html", stats=stats, by_group=by_group, by_status=by_status,
+                           max_group=max(by_group.values()) or 1, pending=pending, recent=recent)
+
+
+@bp.route("/users")
+@login_required("admin")
+def users():
+    role = request.args.get("role", "")
+    q = request.args.get("q", "").strip()
+    sql = ("SELECT u.*, d.blood_group, h.org_name FROM users u "
+           "LEFT JOIN donor_profiles d ON d.user_id=u.user_id "
+           "LEFT JOIN hospital_profiles h ON h.user_id=u.user_id WHERE u.role<>'admin'")
+    params = []
+    if role in ("donor", "requester", "hospital"):
+        sql += " AND u.role=%s"; params.append(role)
+    if q:
+        sql += " AND (u.full_name LIKE %s OR u.email LIKE %s OR u.phone LIKE %s OR u.city LIKE %s)"
+        params += [f"%{q}%"] * 4
+    rows = query(sql + " ORDER BY u.user_id DESC LIMIT 200", params)
+    return render_template("admin/users.html", rows=rows, role_f=role, q=q)
+
+
+@bp.route("/users/<int:uid>/status", methods=["POST"])
+@login_required("admin")
+def set_user_status(uid):
+    s = request.form.get("status")
+    if s not in ("active", "blocked"):
+        abort(400)
+    u = query("SELECT * FROM users WHERE user_id=%s AND role<>'admin'", (uid,), one=True)
+    if not u:
+        abort(404)
+    query("UPDATE users SET status=%s WHERE user_id=%s", (s, uid), commit=True)
+    if u["status"] == "pending" and s == "active":
+        flash(f"{u['full_name']}'s organisation is approved and can now log in.", "success")
+    else:
+        flash(f"{u['full_name']} is now {'active' if s == 'active' else 'blocked'}.", "success")
+    return redirect(request.referrer or url_for("admin.users"))
+
+
+@bp.route("/users/<int:uid>/delete", methods=["POST"])
+@login_required("admin")
+def delete_user(uid):
+    u = query("SELECT * FROM users WHERE user_id=%s AND role<>'admin'", (uid,), one=True)
+    if not u:
+        abort(404)
+    query("DELETE FROM users WHERE user_id=%s", (uid,), commit=True)
+    flash(f"{u['full_name']} was removed.", "success")
+    return redirect(request.referrer or url_for("admin.users"))
+
+
+@bp.route("/requests")
+@login_required("admin")
+def requests():
+    status = request.args.get("status", "")
+    sql = ("SELECT r.*, u.full_name AS requester, "
+           "(SELECT COUNT(*) FROM request_responses x WHERE x.request_id=r.request_id) AS offers "
+           "FROM blood_requests r LEFT JOIN users u ON u.user_id=r.requester_id")
+    params = []
+    if status in config.REQUEST_STATUSES:
+        sql += " WHERE r.status=%s"; params.append(status)
+    rows = query(sql + " ORDER BY r.request_id DESC LIMIT 200", params)
+    return render_template("admin/requests.html", rows=rows, status_f=status, statuses=config.REQUEST_STATUSES)
+
+
+@bp.route("/requests/<int:rid>/status", methods=["POST"])
+@login_required("admin")
+def set_request_status(rid):
+    s = request.form.get("status")
+    if s not in config.REQUEST_STATUSES:
+        abort(400)
+    query("UPDATE blood_requests SET status=%s WHERE request_id=%s", (s, rid), commit=True)
+    flash("Request status updated.", "success")
+    return redirect(request.referrer or url_for("admin.requests"))
+
+
+@bp.route("/requests/<int:rid>/delete", methods=["POST"])
+@login_required("admin")
+def delete_request(rid):
+    query("DELETE FROM blood_requests WHERE request_id=%s", (rid,), commit=True)
+    flash("Request removed.", "success")
+    return redirect(url_for("admin.requests"))

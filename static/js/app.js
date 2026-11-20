@@ -1,0 +1,67 @@
+// Small progressive-enhancement helpers. The server validates everything again.
+(function () {
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // Dismissible flash messages (success messages fade out on their own)
+  $$("[data-dismiss]").forEach(b => b.addEventListener("click", () => b.closest(".flash").remove()));
+  $$(".flash.success").forEach(f => setTimeout(() => f.remove(), 7000));
+
+  // Mobile navigation
+  const nt = document.querySelector("[data-nav-toggle]");
+  if (nt) nt.addEventListener("click", () => document.getElementById("main-nav").classList.toggle("open"));
+  const mb = document.querySelector("[data-menu]");
+  if (mb) {
+    mb.addEventListener("click", e => { e.stopPropagation(); document.body.classList.toggle("menu-open"); });
+    document.addEventListener("click", e => {
+      if (document.body.classList.contains("menu-open") && !e.target.closest("#sidebar")) document.body.classList.remove("menu-open");
+    });
+  }
+
+  // Show / hide password
+  $$("[data-toggle-pw]").forEach(b => b.addEventListener("click", () => {
+    const i = b.parentElement.querySelector("input");
+    const show = i.type === "password";
+    i.type = show ? "text" : "password";
+    b.textContent = show ? "Hide" : "Show";
+    b.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  }));
+
+  // Digits only for phone fields
+  $$("input[inputmode=numeric]").forEach(el =>
+    el.addEventListener("input", () => { el.value = el.value.replace(/\D/g, ""); }));
+
+  // Password confirmation check
+  $$("form").forEach(form => {
+    const a = form.querySelector("input[name=password]"), c = form.querySelector("input[name=confirm]");
+    if (a && c) {
+      const check = () => c.setCustomValidity(c.value && a.value !== c.value ? "Passwords do not match" : "");
+      a.addEventListener("input", check); c.addEventListener("input", check);
+    }
+  });
+
+  // Highlight invalid fields on submit
+  $$("form[data-validate]").forEach(form => {
+    form.addEventListener("submit", e => {
+      let ok = true;
+      $$("input, select, textarea", form).forEach(el => {
+        el.classList.remove("invalid");
+        if (!el.checkValidity()) { el.classList.add("invalid"); ok = false; }
+      });
+      if (!ok) { e.preventDefault(); form.reportValidity(); }
+    });
+  });
+
+  // Confirm dangerous actions
+  $$("form[data-confirm]").forEach(f => f.addEventListener("submit", e => {
+    if (!confirm(f.dataset.confirm)) e.preventDefault();
+  }));
+
+  // Auto-submit selects marked with data-autosubmit
+  $$("select[data-autosubmit]").forEach(s => s.addEventListener("change", () => s.form.submit()));
+
+  // Prevent double submits
+  $$("form").forEach(f => f.addEventListener("submit", e => {
+    if (e.defaultPrevented) return;
+    setTimeout(() => $$("button:not([type=button])", f).forEach(b => { if (!f.dataset.confirm) b.disabled = true; }), 0);
+  }));
+})();

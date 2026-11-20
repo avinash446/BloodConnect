@@ -1,0 +1,41 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import icon %}
+{% from "_macros.html" import password, group_select, csrf %}
+{% set role_label = "Donor" %}{% set role_icon = "heart" %}
+{% block title %}Register as a donor{% endblock %}
+{% block box_class %}wide{% endblock %}
+{% block pitch_title %}Become someone's emergency contact.{% endblock %}
+{% block pitch_points %}
+<li>{{ icon('check-circle') }}<span>Free and takes about two minutes</span></li>
+<li>{{ icon('check-circle') }}<span>Your phone is shared only when you offer to help</span></li>
+<li>{{ icon('check-circle') }}<span>You decide when you are available</span></li>
+{% endblock %}
+{% block form %}
+<h1>Register as a donor</h1>
+<p class="sub">Healthy adults aged 18 to 65 can donate blood.</p>
+<form method="post" data-validate novalidate>
+  {{ csrf() }}
+  <div class="form-section">Personal details</div>
+  <div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" value="{{ f.full_name }}" required minlength="2" maxlength="100" autocomplete="name"></div>
+  <div class="grid-3">
+    <div class="field"><label for="age">Age</label><input id="age" type="number" name="age" value="{{ f.age }}" min="18" max="65" required></div>
+    <div class="field"><span class="lbl">Gender</span><select name="gender" required aria-label="Gender"><option value="">Select</option>{% for g in ['Male','Female','Other'] %}<option {{ 'selected' if f.gender == g }}>{{ g }}</option>{% endfor %}</select></div>
+    {{ group_select('blood_group', f.blood_group) }}
+  </div>
+  <div class="form-section">Contact and location</div>
+  <div class="grid-2">
+    <div class="field"><label for="email">Email address</label><input id="email" type="email" name="email" value="{{ f.email }}" required autocomplete="email"></div>
+    <div class="field"><label for="phone">Mobile number</label><input id="phone" name="phone" value="{{ f.phone }}" required pattern="[6-9][0-9]{9}" inputmode="numeric" maxlength="10" autocomplete="tel"></div>
+    <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ f.city }}" required maxlength="100"></div>
+    <div class="field"><label for="area">Area <span class="muted">(optional)</span></label><input id="area" name="area" value="{{ f.area }}" maxlength="100"></div>
+  </div>
+  <div class="form-section">Set a password</div>
+  <div class="grid-2">
+    {{ password('password', 'Password', hint='At least 8 characters with letters and numbers') }}
+    {{ password('confirm', 'Confirm password') }}
+  </div>
+  <label class="check"><input type="checkbox" name="consent" required> I agree that my name, area and phone number can be shown to people who need blood when I offer to help or search for donors.</label>
+  <button class="btn primary block">Create donor account</button>
+</form>
+<div class="auth-foot"><span>Already registered? <a href="{{ url_for('donor.login') }}">Log in</a></span><a href="{{ url_for('public.choose_register') }}">Not a donor? Switch</a></div>
+{% endblock %}

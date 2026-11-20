@@ -1,0 +1,10 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, empty %}
+{% block title %}Requests for me{% endblock %}
+{% block heading %}Requests for me{% endblock %}
+{% block subheading %}<p class="sub">Open requests where {{ p.blood_group }} blood can be used. Nearby and critical requests are shown first.</p>{% endblock %}
+{% block content %}
+{% if not ok %}<div class="callout warn" style="margin-bottom:1.2rem">{{ icon('clock') }}<div>{{ reason }}</div></div>{% endif %}
+{% if requests %}<div class="req-list">{% for r in requests %}{% include "donor/_request_card.html" %}{% endfor %}</div>
+{% else %}<div class="card">{% call empty('check-circle', 'No open requests right now', 'Check back soon. You will see requests here the moment they are posted.') %}{% endcall %}</div>{% endif %}
+{% endblock %}

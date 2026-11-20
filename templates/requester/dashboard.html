@@ -1,0 +1,24 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, blood, empty, status_tag, urgency_tag %}
+{% block title %}My requests{% endblock %}
+{% block heading %}My requests{% endblock %}
+{% block actions %}<a class="btn primary" href="{{ url_for('requester.new_request') }}">{{ icon('plus') }} New request</a>{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat"><span class="ico">{{ icon('clipboard') }}</span><div><b>{{ stats.total }}</b><span>Total requests</span></div></div>
+  <div class="stat"><span class="ico amber">{{ icon('clock') }}</span><div><b>{{ stats.open }}</b><span>Open</span></div></div>
+  <div class="stat"><span class="ico blue">{{ icon('users') }}</span><div><b>{{ stats.offers }}</b><span>Donor offers</span></div></div>
+  <div class="stat"><span class="ico green">{{ icon('check-circle') }}</span><div><b>{{ stats.fulfilled }}</b><span>Fulfilled</span></div></div>
+</div>
+{% if reqs %}
+<div class="req-list">{% for r in reqs %}
+  <article class="req {{ r.urgency|lower if r.urgency != 'Normal' and r.status in ('Pending','In Progress') }}">
+    {{ blood(r.blood_group, 'lg') }}
+    <div class="body"><div class="title">{{ r.patient_name }} · {{ r.units_required }} unit{{ 's' if r.units_required > 1 }}</div>
+      <div class="meta"><span>{{ icon('building') }} {{ r.hospital_name }}, {{ r.city }}</span><span>{{ icon('calendar') }} by {{ r.needed_by|dmy }}</span><span>{{ icon('users') }} {{ r.offers }} donor offer{{ 's' if r.offers != 1 }}</span></div></div>
+    <div class="side">{{ status_tag(r.status) }}<a class="btn small" href="{{ url_for('requester.detail', rid=r.request_id) }}">View</a></div>
+  </article>{% endfor %}</div>
+{% else %}
+<div class="card">{% call empty('droplet', 'You have not posted a request yet', 'Post a request and matching donors will be able to respond.') %}<a class="btn primary" href="{{ url_for('requester.new_request') }}">Post your first request</a>{% endcall %}</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, blood, empty, csrf %}
+{% block title %}Admin overview{% endblock %}
+{% block heading %}Overview{% endblock %}
+{% block subheading %}<p class="sub">Platform activity at a glance.</p>{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat"><span class="ico">{{ icon('heart') }}</span><div><b>{{ stats.donors }}</b><span>Donors</span></div></div>
+  <div class="stat"><span class="ico blue">{{ icon('user') }}</span><div><b>{{ stats.requesters }}</b><span>Patients &amp; families</span></div></div>
+  <div class="stat"><span class="ico green">{{ icon('building') }}</span><div><b>{{ stats.hospitals }}</b><span>Approved hospitals</span></div></div>
+  <div class="stat"><span class="ico amber">{{ icon('clock') }}</span><div><b>{{ stats.pending }}</b><span>Awaiting approval</span></div></div>
+  <div class="stat"><span class="ico">{{ icon('clipboard') }}</span><div><b>{{ stats.requests }}</b><span>Requests ({{ stats.open }} open)</span></div></div>
+  <div class="stat"><span class="ico green">{{ icon('layers') }}</span><div><b>{{ stats.units }}</b><span>Units in stock</span></div></div>
+</div>
+
+<div class="card" style="margin-bottom:1.2rem">
+  <div class="card-head"><h2>Hospitals waiting for approval</h2></div>
+  {% if pending %}<div class="table-wrap" style="border:0"><table><thead><tr><th>Organisation</th><th>Licence no.</th><th>Contact</th><th>Applied</th><th></th></tr></thead><tbody>
+    {% for h in pending %}<tr><td><div class="cell-title">{{ h.org_name }}</div><div class="cell-sub">{{ h.org_type }} · {{ h.city }}</div></td><td>{{ h.license_no }}</td><td>{{ h.full_name }}</td><td>{{ h.created_at|ago }}</td>
+      <td><div class="row-actions">
+        <form method="post" action="{{ url_for('admin.set_user_status', uid=h.user_id) }}">{{ csrf() }}<input type="hidden" name="status" value="active"><button class="btn small success">Approve</button></form>
+        <form method="post" action="{{ url_for('admin.delete_user', uid=h.user_id) }}" data-confirm="Reject and delete this registration?">{{ csrf() }}<button class="btn small danger">Reject</button></form></div></td></tr>{% endfor %}</tbody></table></div>
+  {% else %}{% call empty('check-circle', 'No pending approvals', 'New hospital registrations will appear here.') %}{% endcall %}{% endif %}
+</div>
+
+<div class="cols" style="grid-template-columns:1fr 1fr">
+  <div class="card"><div class="card-head"><h3>Donors by blood group</h3></div>
+    <div class="bars">{% for g in groups %}<div class="bar-row"><b>{{ g }}</b><div class="bar"><i style="width:{{ (by_group[g] / max_group * 100)|round }}%"></i></div><span>{{ by_group[g] }}</span></div>{% endfor %}</div></div>
+  <div class="card"><div class="card-head"><h3>Requests by status</h3></div>
+    <div class="bars">{% set tot = stats.requests or 1 %}{% for s, n in by_status.items() %}<div class="bar-row" style="grid-template-columns:6rem 1fr 2.5rem"><span>{{ s }}</span><div class="bar {{ 'green' if s == 'Fulfilled' }}"><i style="width:{{ (n / tot * 100)|round }}%"></i></div><span>{{ n }}</span></div>{% endfor %}</div>
+    <div class="card-head" style="margin:1.5rem 0 .6rem"><h3>Newest members</h3></div>
+    {% for u in recent %}<div class="offer" style="padding:.5rem 0"><span class="avatar">{{ u.full_name[:1]|upper }}</span><div style="flex:1"><div class="cell-title">{{ u.full_name }}</div><div class="cell-sub">{{ u.role|capitalize }} · {{ u.city }}</div></div><span class="cell-sub">{{ u.created_at|ago }}</span></div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

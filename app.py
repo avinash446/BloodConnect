@@ -1,0 +1,103 @@
+"""BloodConnect - Blood Donor & Emergency Blood Availability Portal.
+
+Run:  python app.py      (after `python database.py` has created the tables)
+"""
+from datetime import date, timedelta
+
+import os
+from flask import Flask, render_template, session, request, send_from_directory
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+import config
+from utils import csrf_token, check_csrf, current_user, ROLE_HOME
+
+
+def create_app():
+    app = Flask(__name__)
+    app.secret_key = config.SECRET_KEY
+    app.permanent_session_lifetime = timedelta(hours=8)
+    app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                      SESSION_COOKIE_SECURE=os.getenv("FORCE_HTTPS", "0") == "1")
+    # hosting platforms put a proxy in front of the app; trust its https / host headers
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+    # PWA: service worker must be served from "/" so it can control the whole site
+    @app.route("/sw.js")
+    def service_worker():
+        resp = send_from_directory(app.static_folder, "sw.js", mimetype="application/javascript")
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    @app.route("/offline")
+    def offline():
+        return render_template("public/offline.html")
+
+    from routes.public import bp as public_bp
+    from routes.donor import bp as donor_bp
+    from routes.requester import bp as requester_bp
+    from routes.hospital import bp as hospital_bp
+    from routes.admin import bp as admin_bp
+    for bp in (public_bp, donor_bp, requester_bp, hospital_bp, admin_bp):
+        app.register_blueprint(bp)
+
+    app.before_request(check_csrf)
+    # globals (not only context) so imported macros can use them too
+    app.jinja_env.globals.update(csrf_token=csrf_token, groups=config.BLOOD_GROUPS)
+
+    @app.context_processor
+    def inject():
+        pending = 0
+        if session.get("role") == "admin":
+            from database import query
+            pending = query("SELECT COUNT(*) AS n FROM users WHERE status='pending'", one=True)["n"]
+        return dict(
+            pending_count=pending,
+            csrf_token=csrf_token, app_name=config.APP_NAME, groups=config.BLOOD_GROUPS,
+            role=session.get("role"), user_name=session.get("name"),
+            role_home=ROLE_HOME.get(session.get("role"), "public.index"),
+            today=date.today(), year=date.today().year,
+        )
+
+    @app.after_request
+    def security_headers(resp):
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["X-Frame-Options"] = "DENY"
+        resp.headers["Referrer-Policy"] = "same-origin"
+        resp.headers["Cache-Control"] = "no-store" if session.get("user_id") else resp.headers.get("Cache-Control", "")
+        return resp
+
+    @app.template_filter("dmy")
+    def dmy(d):
+        return d.strftime("%d %b %Y") if d else "—"
+
+    @app.template_filter("ago")
+    def ago(dt):
+        if not dt:
+            return "—"
+        from datetime import datetime
+        s = (datetime.now() - dt).total_seconds()
+        if s < 60: return "just now"
+        if s < 3600: return f"{int(s // 60)} min ago"
+        if s < 86400: return f"{int(s // 3600)} h ago"
+        if s < 86400 * 7: return f"{int(s // 86400)} d ago"
+        return dt.strftime("%d %b %Y")
+
+    for code, title, msg in [
+        (400, "Request could not be processed", None),
+        (403, "Access denied", "You do not have permission to open this page."),
+        (404, "Page not found", "The page you are looking for does not exist or was moved."),
+        (500, "Something went wrong", "An unexpected error occurred. Please try again in a moment."),
+    ]:
+        def handler(e, code=code, title=title, msg=msg):
+            return render_template("public/error.html", code=code, title=title,
+                                   message=msg or getattr(e, "description", "")), code
+        app.register_error_handler(code, handler)
+
+    return app
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    # debug only on your own laptop; hosting uses wsgi.py (gunicorn / PythonAnywhere)
+    app.run(debug=os.getenv("FLASK_DEBUG", "1") == "1")

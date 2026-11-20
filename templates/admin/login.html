@@ -1,0 +1,16 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import icon %}
+{% set role_label = "Administrator" %}{% set role_icon = "shield" %}
+{% block title %}Administrator login{% endblock %}
+{% block pitch_title %}Keep the platform safe and trustworthy.{% endblock %}
+{% block pitch_points %}
+<li>{{ icon('check-circle') }}<span>Approve hospitals and blood banks</span></li>
+<li>{{ icon('check-circle') }}<span>Manage users and requests</span></li>
+<li>{{ icon('check-circle') }}<span>Watch platform statistics</span></li>
+{% endblock %}
+{% block form %}
+{% include "auth/_login_form.html" %}
+<div class="auth-foot">
+  <span>Admin accounts are created by the system owner.</span>
+</div>
+{% endblock %}

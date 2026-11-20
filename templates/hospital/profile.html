@@ -1,0 +1,27 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Organisation{% endblock %}
+{% block heading %}Organisation{% endblock %}
+{% block content %}
+<div class="cols" style="grid-template-columns:1.3fr 1fr">
+<div class="card">
+  <div class="card-head"><h2>Organisation details</h2><span class="tag green">Approved</span></div>
+  <form method="post" data-validate novalidate>
+    {{ csrf() }}
+    <div class="field"><label for="org_name">Name</label><input id="org_name" name="org_name" value="{{ me.org_name }}" required minlength="3"></div>
+    <div class="grid-2">
+      <div class="field"><label>Type</label><input value="{{ me.org_type }}" disabled></div>
+      <div class="field"><label>Licence no.</label><input value="{{ me.license_no }}" disabled></div>
+    </div>
+    <div class="field"><label for="address">Address</label><input id="address" name="address" value="{{ me.address }}" required></div>
+    <div class="grid-2">
+      <div class="field"><label for="full_name">Contact person</label><input id="full_name" name="full_name" value="{{ me.full_name }}" required></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" value="{{ me.phone }}" required pattern="[6-9][0-9]{9}" inputmode="numeric" maxlength="10"></div>
+    </div>
+    <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ me.city }}" required></div>
+    <button class="btn primary">Save changes</button>
+  </form>
+</div>
+{% include "_password_card.html" %}
+</div>
+{% endblock %}

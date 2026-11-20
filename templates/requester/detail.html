@@ -1,0 +1,40 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, blood, empty, status_tag, urgency_tag, csrf %}
+{% block title %}Request #{{ r.request_id }}{% endblock %}
+{% block heading %}Request #{{ r.request_id }}{% endblock %}
+{% block subheading %}<p class="sub"><a href="{{ url_for('requester.dashboard') }}">&larr; All requests</a></p>{% endblock %}
+{% block actions %}
+{% if r.status in ('Pending','In Progress') %}
+<form method="post" action="{{ url_for('requester.set_status', rid=r.request_id) }}">{{ csrf() }}<input type="hidden" name="status" value="Fulfilled"><button class="btn success">{{ icon('check') }} Mark as fulfilled</button></form>
+<form method="post" action="{{ url_for('requester.set_status', rid=r.request_id) }}" data-confirm="Close this request? Donors will no longer see it.">{{ csrf() }}<input type="hidden" name="status" value="Closed"><button class="btn danger">Close request</button></form>
+{% else %}
+<form method="post" action="{{ url_for('requester.set_status', rid=r.request_id) }}">{{ csrf() }}<input type="hidden" name="status" value="Pending"><button class="btn">Re-open request</button></form>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div class="cols">
+  <div class="card">
+    <div class="card-head"><div style="display:flex;gap:1rem;align-items:center">{{ blood(r.blood_group, 'lg') }}<div><h2 style="margin:0">{{ r.units_required }} unit{{ 's' if r.units_required > 1 }} of {{ r.blood_group }}</h2><span class="muted">for {{ r.patient_name }}</span></div></div>
+      <div style="display:flex;gap:.4rem">{{ urgency_tag(r.urgency) }}{{ status_tag(r.status) }}</div></div>
+    <dl class="detail-grid" style="margin:0">
+      <div><dt>Hospital</dt><dd>{{ r.hospital_name }}</dd></div>
+      <div><dt>City</dt><dd>{{ r.city }}</dd></div>
+      <div><dt>Needed by</dt><dd>{{ r.needed_by|dmy }}</dd></div>
+      <div><dt>Contact</dt><dd>{{ r.contact_phone }}</dd></div>
+      <div><dt>Posted</dt><dd>{{ r.created_at|ago }}</dd></div>
+    </dl>
+    {% if r.note %}<p class="muted" style="margin:1rem 0 0">“{{ r.note }}”</p>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Donors who offered ({{ offers|length }})</h3></div>
+    {% if offers %}{% for o in offers %}
+    <div class="offer">{{ blood(o.blood_group, 'sm') }}
+      <div style="flex:1;min-width:0"><div class="cell-title">{{ o.full_name }}</div><div class="cell-sub">{{ o.area ~ ', ' if o.area }}{{ o.city }} · {{ o.created_at|ago }}</div>
+        {% if o.message %}<div class="small muted">“{{ o.message }}”</div>{% endif %}</div>
+      <a class="btn small primary" href="tel:{{ o.phone }}">{{ icon('phone') }} {{ o.phone }}</a></div>
+    {% endfor %}
+    <p class="small muted" style="margin:.8rem 0 0">Ask the hospital to confirm each donor's eligibility.</p>
+    {% else %}{% call empty('users', 'No offers yet', 'Compatible donors can see this request. You will see them here as soon as one offers to help.') %}<a class="btn small" href="{{ url_for('public.find_donors', blood_group=r.blood_group, city=r.city) }}">Search donors yourself</a>{% endcall %}{% endif %}
+  </div>
+</div>
+{% endblock %}

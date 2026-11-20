@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Offline{% endblock %}
+{% block content %}
+<section class="container" style="padding:4rem 1rem;text-align:center">
+  <h1>You are offline</h1>
+  <p>BloodConnect needs an internet connection to show live donors and blood stock.<br>Please check your network and try again.</p>
+  <p><button class="btn primary" onclick="location.reload()">Retry</button></p>
+</section>
+{% endblock %}

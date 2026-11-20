@@ -1,0 +1,29 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, group_select, csrf %}
+{% block title %}New blood request{% endblock %}
+{% block heading %}New blood request{% endblock %}
+{% block subheading %}<p class="sub">Give as much detail as you can so donors can act quickly.</p>{% endblock %}
+{% block content %}
+<div class="card" style="max-width:820px">
+<form method="post" data-validate novalidate>
+  {{ csrf() }}
+  <div class="form-section">Patient</div>
+  <div class="grid-3">
+    <div class="field"><label for="patient_name">Patient name</label><input id="patient_name" name="patient_name" value="{{ f.patient_name }}" required maxlength="100"></div>
+    {{ group_select('blood_group', f.blood_group, 'Blood group needed') }}
+    <div class="field"><label for="units_required">Units required</label><input id="units_required" type="number" name="units_required" value="{{ f.units_required }}" min="1" max="20" required></div>
+  </div>
+  <div class="form-section">Where and when</div>
+  <div class="grid-2">
+    <div class="field"><label for="hospital_name">Hospital name</label><input id="hospital_name" name="hospital_name" value="{{ f.hospital_name }}" required maxlength="150"></div>
+    <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ f.city }}" required maxlength="100"></div>
+    <div class="field"><label for="needed_by">Needed by</label><input id="needed_by" type="date" name="needed_by" value="{{ f.needed_by }}" min="{{ today }}" required></div>
+    <div class="field"><label for="contact_phone">Contact number</label><input id="contact_phone" name="contact_phone" value="{{ f.contact_phone }}" required pattern="[6-9][0-9]{9}" inputmode="numeric" maxlength="10"></div>
+  </div>
+  <div class="field"><span class="lbl">How urgent is it?</span>
+    <div class="seg">{% for u in ['Normal','Urgent','Critical'] %}<div><input type="radio" id="u{{ loop.index }}" name="urgency" value="{{ u }}" {{ 'checked' if f.urgency == u }}><label for="u{{ loop.index }}">{{ u }}</label></div>{% endfor %}</div>
+    <span class="hint">Critical means blood is needed within hours.</span></div>
+  <div class="field"><label for="note">Note for donors <span class="muted">(optional)</span></label><textarea id="note" name="note" maxlength="500" placeholder="Ward number, doctor's name, or any instructions">{{ f.note }}</textarea></div>
+  <button class="btn primary">Post request</button> <a class="btn" href="{{ url_for('requester.dashboard') }}">Cancel</a>
+</form></div>
+{% endblock %}

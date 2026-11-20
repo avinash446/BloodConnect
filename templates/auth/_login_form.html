@@ -1,0 +1,10 @@
+{% from "_macros.html" import password, csrf %}
+<h1>Welcome back</h1>
+<p class="sub">Log in to your {{ role_label|lower }} account.</p>
+<form method="post" data-validate novalidate>
+  {{ csrf() }}
+  <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+  <div class="field"><label for="email">Email address</label><input id="email" type="email" name="email" value="{{ email }}" required autocomplete="email" autofocus></div>
+  {{ password('password', 'Password', 'current-password') }}
+  <button class="btn primary block">Log in</button>
+</form>

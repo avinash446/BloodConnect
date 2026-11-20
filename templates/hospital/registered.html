@@ -1,0 +1,12 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import icon %}
+{% set role_label = "Hospital or blood bank" %}{% set role_icon = "building" %}
+{% block title %}Registration received{% endblock %}
+{% block pitch_title %}Thank you for joining.{% endblock %}
+{% block pitch_points %}<li>{{ icon('check-circle') }}<span>An administrator will review your details</span></li>{% endblock %}
+{% block form %}
+<div class="callout ok" style="margin-bottom:1.5rem">{{ icon('check-circle') }}<div><strong>Registration received.</strong><br>{{ f.org_name }} is waiting for admin approval.</div></div>
+<h1>What happens next</h1>
+<p class="sub">An administrator checks your licence number ({{ f.license_no }}). After approval you can log in with {{ f.email }} and start publishing your stock.</p>
+<a class="btn primary" href="{{ url_for('hospital.login') }}">Go to login</a> <a class="btn" href="{{ url_for('public.index') }}">Back to home</a>
+{% endblock %}

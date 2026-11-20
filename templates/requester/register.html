@@ -1,0 +1,29 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import icon %}
+{% from "_macros.html" import password, csrf %}
+{% set role_label = "Patient or family" %}{% set role_icon = "user" %}
+{% block title %}Register to request blood{% endblock %}
+{% block pitch_title %}Ask for help, and let donors come to you.{% endblock %}
+{% block pitch_points %}
+<li>{{ icon('check-circle') }}<span>Post unlimited requests</span></li>
+<li>{{ icon('check-circle') }}<span>Donors who offer help appear on your request</span></li>
+<li>{{ icon('check-circle') }}<span>See donor phone numbers in search results</span></li>
+{% endblock %}
+{% block form %}
+<h1>Create your account</h1>
+<p class="sub">For patients, relatives and friends who are arranging blood.</p>
+<form method="post" data-validate novalidate>
+  {{ csrf() }}
+  <div class="field"><label for="full_name">Your full name</label><input id="full_name" name="full_name" value="{{ f.full_name }}" required minlength="2" maxlength="100" autocomplete="name"></div>
+  <div class="field"><label for="email">Email address</label><input id="email" type="email" name="email" value="{{ f.email }}" required autocomplete="email"></div>
+  <div class="grid-2">
+    <div class="field"><label for="phone">Mobile number</label><input id="phone" name="phone" value="{{ f.phone }}" required pattern="[6-9][0-9]{9}" inputmode="numeric" maxlength="10" autocomplete="tel"></div>
+    <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ f.city }}" required maxlength="100"></div>
+    {{ password('password', 'Password', hint='8+ characters, letters and numbers') }}
+    {{ password('confirm', 'Confirm password') }}
+  </div>
+  <label class="check"><input type="checkbox" name="terms" required> I will only post genuine requests and understand that donors must be verified by a hospital.</label>
+  <button class="btn primary block">Create account</button>
+</form>
+<div class="auth-foot"><span>Already registered? <a href="{{ url_for('requester.login') }}">Log in</a></span><a href="{{ url_for('public.choose_register') }}">Not a patient? Switch</a></div>
+{% endblock %}

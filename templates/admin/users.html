@@ -1,0 +1,25 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, blood, empty, csrf %}
+{% block title %}Users{% endblock %}
+{% block heading %}Users{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <div class="field"><label for="q">Search</label><input id="q" name="q" value="{{ q }}" placeholder="Name, email, phone or city"></div>
+  <div class="field"><label for="role">Type</label><select id="role" name="role"><option value="">All</option>{% for r, l in [('donor','Donors'),('requester','Patients & families'),('hospital','Hospitals')] %}<option value="{{ r }}" {{ 'selected' if role_f == r }}>{{ l }}</option>{% endfor %}</select></div>
+  <button class="btn dark">Filter</button>{% if q or role_f %}<a class="btn" href="{{ url_for('admin.users') }}">Clear</a>{% endif %}
+</form>
+{% if rows %}<div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Contact</th><th>City</th><th>Status</th><th>Joined</th><th></th></tr></thead><tbody>
+  {% for u in rows %}<tr>
+    <td><div class="cell-title">{{ u.org_name or u.full_name }}</div><div class="cell-sub">{{ u.email }}</div></td>
+    <td>{{ u.role|capitalize }}{% if u.blood_group %} <span class="tag red">{{ u.blood_group }}</span>{% endif %}</td>
+    <td>{{ u.phone }}</td><td>{{ u.city }}</td>
+    <td><span class="tag {{ {'active':'green','pending':'amber','blocked':'red'}[u.status] }}">{{ u.status|capitalize }}</span></td>
+    <td class="muted">{{ u.created_at|dmy }}</td>
+    <td><div class="row-actions">
+      {% if u.status == 'pending' %}<form method="post" action="{{ url_for('admin.set_user_status', uid=u.user_id) }}">{{ csrf() }}<input type="hidden" name="status" value="active"><button class="btn small success">Approve</button></form>
+      {% elif u.status == 'active' %}<form method="post" action="{{ url_for('admin.set_user_status', uid=u.user_id) }}" data-confirm="Block {{ u.full_name }}?">{{ csrf() }}<input type="hidden" name="status" value="blocked"><button class="btn small">{{ icon('ban') }} Block</button></form>
+      {% else %}<form method="post" action="{{ url_for('admin.set_user_status', uid=u.user_id) }}">{{ csrf() }}<input type="hidden" name="status" value="active"><button class="btn small">Unblock</button></form>{% endif %}
+      <form method="post" action="{{ url_for('admin.delete_user', uid=u.user_id) }}" data-confirm="Permanently delete {{ u.full_name }} and their data?">{{ csrf() }}<button class="btn small danger" aria-label="Delete {{ u.full_name }}">{{ icon('trash') }}</button></form>
+    </div></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="card">{% call empty('users', 'No users found', 'Try a different search.') %}{% endcall %}</div>{% endif %}
+{% endblock %}

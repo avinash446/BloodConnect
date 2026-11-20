@@ -1,0 +1,22 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}My profile{% endblock %}
+{% block heading %}My profile{% endblock %}
+{% block content %}
+<div class="cols" style="grid-template-columns:1.3fr 1fr">
+<div class="card">
+  <div class="card-head"><h2>Account details</h2></div>
+  <form method="post" data-validate novalidate>
+    {{ csrf() }}
+    <div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" value="{{ me.full_name }}" required minlength="2"></div>
+    <div class="field"><label>Email</label><input value="{{ me.email }}" disabled><span class="hint">Email cannot be changed.</span></div>
+    <div class="grid-2">
+      <div class="field"><label for="phone">Mobile</label><input id="phone" name="phone" value="{{ me.phone }}" required pattern="[6-9][0-9]{9}" inputmode="numeric" maxlength="10"></div>
+      <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ me.city }}" required></div>
+    </div>
+    <button class="btn primary">Save changes</button>
+  </form>
+</div>
+{% include "_password_card.html" %}
+</div>
+{% endblock %}

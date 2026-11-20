@@ -1,0 +1,17 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import icon %}
+{% set role_label = "Patient or family" %}{% set role_icon = "user" %}
+{% block title %}Patient or family login{% endblock %}
+{% block pitch_title %}Reach donors and hospitals faster.{% endblock %}
+{% block pitch_points %}
+<li>{{ icon('check-circle') }}<span>Post a request in under two minutes</span></li>
+<li>{{ icon('check-circle') }}<span>See who has offered to help, with contact details</span></li>
+<li>{{ icon('check-circle') }}<span>Track every request until it is fulfilled</span></li>
+{% endblock %}
+{% block form %}
+{% include "auth/_login_form.html" %}
+<div class="auth-foot">
+  <span>New here? <a href="{{ url_for('requester.register') }}">Create an account</a></span>
+  <a href="{{ url_for('public.choose_login') }}">Not a patient? Switch</a>
+</div>
+{% endblock %}

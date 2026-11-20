@@ -1,0 +1,24 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, empty, blood, status_tag, csrf %}
+{% block title %}My donations{% endblock %}
+{% block heading %}My donations{% endblock %}
+{% block content %}
+<div class="cols">
+  <div>
+    <div class="card-head"><h2>Donation history</h2></div>
+    {% if donations %}<div class="table-wrap"><table><thead><tr><th>Date</th><th>Where</th><th>Units</th></tr></thead><tbody>
+      {% for d in donations %}<tr><td>{{ d.donated_on|dmy }}</td><td>{{ d.org_name or '—' }}</td><td>{{ d.units }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="card">{% call empty('heart', 'No donations recorded yet', 'A hospital or blood bank records your donation after you give blood.') %}{% endcall %}</div>{% endif %}
+  </div>
+  <div>
+    <div class="card-head"><h2>My offers</h2></div>
+    {% if offers %}<div class="card">{% for o in offers %}
+      <div class="offer">{{ blood(o.blood_group, 'sm') }}
+        <div style="flex:1;min-width:0"><div class="cell-title">{{ o.hospital_name }}</div><div class="cell-sub">{{ o.city }} · offered {{ o.offered_at|ago }}</div></div>
+        {{ status_tag(o.status) }}
+        {% if o.status in ('Pending','In Progress') %}<form method="post" action="{{ url_for('donor.withdraw', rid=o.request_id) }}" data-confirm="Withdraw your offer?">{{ csrf() }}<button class="btn small danger" aria-label="Withdraw offer">{{ icon('x') }}</button></form>{% endif %}
+      </div>{% endfor %}</div>
+    {% else %}<div class="card">{% call empty('droplet', 'No offers yet', 'When you offer to help, it shows up here.') %}<a class="btn small primary" href="{{ url_for('donor.requests') }}">See requests</a>{% endcall %}</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

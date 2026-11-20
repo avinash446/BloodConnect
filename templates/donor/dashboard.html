@@ -1,0 +1,24 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, blood, empty, csrf %}
+{% block title %}Donor dashboard{% endblock %}
+{% block heading %}Hello, {{ p.full_name.split()[0] }}{% endblock %}
+{% block subheading %}<p class="sub">Thank you for being ready to help.</p>{% endblock %}
+{% block actions %}
+<form method="post" action="{{ url_for('donor.toggle_availability') }}">{{ csrf() }}
+  <button class="btn {{ 'success' if p.availability else '' }}">{{ icon('check-circle') if p.availability else icon('ban') }} {{ 'Available to donate' if p.availability else 'Not available' }}</button></form>
+{% endblock %}
+{% block content %}
+{% if ok %}<div class="callout ok" style="margin-bottom:1.2rem">{{ icon('check-circle') }}<div><strong>You are eligible to donate.</strong> People searching for {{ p.blood_group }} donors in {{ p.city }} can see you.</div></div>
+{% else %}<div class="callout warn" style="margin-bottom:1.2rem">{{ icon('clock') }}<div><strong>You cannot respond right now.</strong> {{ reason }}</div></div>{% endif %}
+
+<div class="stat-grid">
+  <div class="stat"><span class="ico">{{ icon('droplet') }}</span><div><b>{{ p.blood_group }}</b><span>Your blood group</span></div></div>
+  <div class="stat"><span class="ico green">{{ icon('heart') }}</span><div><b>{{ stats.n }}</b><span>Donations made</span></div></div>
+  <div class="stat"><span class="ico blue">{{ icon('users') }}</span><div><b>{{ lives }}</b><span>Lives helped (est.)</span></div></div>
+  <div class="stat"><span class="ico amber">{{ icon('calendar') }}</span><div><b style="font-size:1.15rem">{{ (next_date|dmy) if next_date else 'Any time' }}</b><span>Next eligible date</span></div></div>
+</div>
+
+<div class="card-head"><h2>Requests you can help with</h2><a class="btn small" href="{{ url_for('donor.requests') }}">View all</a></div>
+{% if requests %}<div class="req-list">{% for r in requests %}{% include "donor/_request_card.html" %}{% endfor %}</div>
+{% else %}<div class="card">{% call empty('check-circle', 'No open requests match your blood group', 'We will show new requests here as soon as they are posted.') %}{% endcall %}</div>{% endif %}
+{% endblock %}

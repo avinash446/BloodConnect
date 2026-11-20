@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, blood, empty %}
+{% block title %}Find donors{% endblock %}
+{% block content %}
+<div class="page-head"><div class="container">
+  <h1>Find donors</h1>
+  <p>Search available donors whose blood group is compatible with the patient. Only donors who are available and eligible to donate are listed.</p>
+</div></div>
+<div class="page-body"><div class="container">
+  <form class="filters" method="get">
+    <div class="field"><label for="bg">Patient's blood group</label>
+      <select id="bg" name="blood_group" required><option value="">Select</option>{% for g in groups %}<option {{ 'selected' if bg == g }}>{{ g }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="city">City or area</label><input id="city" name="city" value="{{ city }}" placeholder="e.g. Bengaluru"></div>
+    <label class="check" style="margin:0 0 .6rem"><input type="checkbox" name="exact" value="1" {{ 'checked' if exact }}> Exact group only</label>
+    <button class="btn primary">{{ icon('search') }} Search</button>
+  </form>
+  {% if not can_see %}
+  <div class="callout info" style="margin-bottom:1.2rem">{{ icon('lock') }}<div>Donor names are shortened and phone numbers are hidden. <a href="{{ url_for('requester.login') }}">Log in</a> or <a href="{{ url_for('requester.register') }}">register as a patient / family</a> to see contact details, or post a request so donors contact you.</div></div>
+  {% endif %}
+  {% if searched %}
+    {% if donors %}
+    <p class="muted"><strong>{{ donors|length }}</strong> compatible donor{{ 's' if donors|length != 1 }} found for {{ bg }}.</p>
+    <div class="donor-grid">
+      {% for d in donors %}<div class="donor-card">{{ blood(d.blood_group) }}
+        <div class="info"><div class="name">{{ d.display_name }}</div>
+          <div class="muted small">{{ icon('pin') }} {{ d.area ~ ', ' if d.area }}{{ d.city }}</div>
+          {% if can_see %}<div style="margin-top:.2rem"><a href="tel:{{ d.phone }}">{{ icon('phone') }} {{ d.phone }}</a></div>
+          {% else %}<div class="muted small">{{ icon('lock') }} Phone hidden</div>{% endif %}</div>
+        {% if d.blood_group == bg %}<span class="tag green">Exact</span>{% endif %}
+      </div>{% endfor %}
+    </div>
+    <div class="callout warn" style="margin-top:1.5rem">{{ icon('alert') }}<div>A match does not confirm the donor is medically fit. Ask the hospital or blood bank to confirm before donation.</div></div>
+    {% else %}
+    <div class="card">{% call empty('search', 'No donors found', 'Try a wider area, or post a request so donors can come to you.') %}<a class="btn primary" href="{{ url_for('requester.new_request') }}">Post a blood request</a>{% endcall %}</div>
+    {% endif %}
+  {% endif %}
+</div></div>
+{% endblock %}

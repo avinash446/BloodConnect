@@ -1,0 +1,37 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import icon %}
+{% from "_macros.html" import password, csrf %}
+{% set role_label = "Hospital or blood bank" %}{% set role_icon = "building" %}
+{% block title %}Register your hospital or blood bank{% endblock %}
+{% block box_class %}wide{% endblock %}
+{% block pitch_title %}Put your blood stock where people can find it.{% endblock %}
+{% block pitch_points %}
+<li>{{ icon('check-circle') }}<span>Registrations are reviewed by an administrator</span></li>
+<li>{{ icon('check-circle') }}<span>Your licence number is checked before approval</span></li>
+<li>{{ icon('check-circle') }}<span>You can log in as soon as you are approved</span></li>
+{% endblock %}
+{% block form %}
+<h1>Register your organisation</h1>
+<p class="sub">Hospitals and licensed blood banks only.</p>
+<form method="post" data-validate novalidate>
+  {{ csrf() }}
+  <div class="form-section">Organisation</div>
+  <div class="field"><label for="org_name">Hospital / blood bank name</label><input id="org_name" name="org_name" value="{{ f.org_name }}" required minlength="3" maxlength="150"></div>
+  <div class="grid-2">
+    <div class="field"><label for="org_type">Type</label><select id="org_type" name="org_type" required><option value="">Select</option>{% for t in ['Hospital','Blood Bank'] %}<option {{ 'selected' if f.org_type == t }}>{{ t }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="license_no">Licence / registration no.</label><input id="license_no" name="license_no" value="{{ f.license_no }}" required maxlength="60"></div>
+  </div>
+  <div class="field"><label for="address">Full address</label><input id="address" name="address" value="{{ f.address }}" required maxlength="255"></div>
+  <div class="form-section">Contact person and login</div>
+  <div class="grid-2">
+    <div class="field"><label for="full_name">Contact person</label><input id="full_name" name="full_name" value="{{ f.full_name }}" required minlength="2" maxlength="100"></div>
+    <div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" value="{{ f.phone }}" required pattern="[6-9][0-9]{9}" inputmode="numeric" maxlength="10"></div>
+    <div class="field"><label for="email">Official email</label><input id="email" type="email" name="email" value="{{ f.email }}" required></div>
+    <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ f.city }}" required maxlength="100"></div>
+    {{ password('password', 'Password', hint='8+ characters, letters and numbers') }}
+    {{ password('confirm', 'Confirm password') }}
+  </div>
+  <button class="btn primary block">Submit for approval</button>
+</form>
+<div class="auth-foot"><span>Already approved? <a href="{{ url_for('hospital.login') }}">Log in</a></span><a href="{{ url_for('public.choose_register') }}">Not a hospital? Switch</a></div>
+{% endblock %}

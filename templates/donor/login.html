@@ -1,0 +1,17 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import icon %}
+{% set role_label = "Donor" %}{% set role_icon = "heart" %}
+{% block title %}Donor login{% endblock %}
+{% block pitch_title %}Your donation can save up to three lives.{% endblock %}
+{% block pitch_points %}
+<li>{{ icon('check-circle') }}<span>See requests that match your blood group</span></li>
+<li>{{ icon('check-circle') }}<span>Know exactly when you can donate again</span></li>
+<li>{{ icon('check-circle') }}<span>Switch availability on or off any time</span></li>
+{% endblock %}
+{% block form %}
+{% include "auth/_login_form.html" %}
+<div class="auth-foot">
+  <span>New here? <a href="{{ url_for('donor.register') }}">Create an account</a></span>
+  <a href="{{ url_for('public.choose_login') }}">Not a donor? Switch</a>
+</div>
+{% endblock %}
