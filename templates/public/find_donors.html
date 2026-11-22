@@ -7,6 +7,9 @@
   <p>Search available donors whose blood group is compatible with the patient. Only donors who are available and eligible to donate are listed.</p>
 </div></div>
 <div class="page-body"><div class="container">
+  <div class="callout info" style="margin-bottom:1.2rem">
+    <div><strong>Looking for hospital blood stock?</strong> Hospital and blood-bank inventory is listed separately. <a href="{{ url_for('public.availability') }}">View blood availability</a>.</div>
+  </div>
   <form class="filters" method="get">
     <div class="field"><label for="bg">Patient's blood group</label>
       <select id="bg" name="blood_group" required><option value="">Select</option>{% for g in groups %}<option {{ 'selected' if bg == g }}>{{ g }}</option>{% endfor %}</select></div>
