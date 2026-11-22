@@ -1,0 +1,15 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, empty %}
+{% block title %}Notifications{% endblock %}
+{% block heading %}Notifications{% endblock %}
+{% block subheading %}<p class="sub">Alerts about blood requests that match you.</p>{% endblock %}
+{% block content %}
+{% if items %}<div class="req-list">{% for n in items %}
+  <article class="req {{ 'urgent' if not n.is_read }}">
+    <div class="body"><div class="title">{{ n.title }}</div>
+      <div class="meta"><span>{{ n.body }}</span></div>
+      <div class="small muted" style="margin-top:.3rem">{{ n.created_at|ago }}</div></div>
+    {% if n.link %}<div class="side"><a class="btn small primary" href="{{ n.link }}">Open</a></div>{% endif %}
+  </article>{% endfor %}</div>
+{% else %}<div class="card">{% call empty('bell', 'No notifications yet', 'You will see new matching blood requests here.') %}{% endcall %}</div>{% endif %}
+{% endblock %}

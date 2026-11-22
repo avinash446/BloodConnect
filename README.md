@@ -9,7 +9,7 @@ hospitals/blood banks and administrators each get their own registration, login 
 | **Donor** | `/donor/register` | `/donor/login` | See requests compatible with their blood group, offer to donate, toggle availability, track donations and next eligible date (90-day rule), edit profile |
 | **Patient / family** | `/requester/register` | `/requester/login` | Post blood requests (with urgency), see which donors offered (with phone), mark fulfilled/closed, search donors |
 | **Hospital / blood bank** | `/hospital/register` (needs admin approval) | `/hospital/login` | Manage blood stock per group, fulfil requests from stock, record donations (updates stock + donor eligibility) |
-| **Admin** | created from command line | `/admin/login` | Approve hospitals, block/delete users, manage all requests, platform statistics |
+| **Admin** | `ADMIN_EMAIL`/`ADMIN_PASSWORD` env vars (or `python database.py`); more admins from the Admins page | `/admin/login` | Approve hospitals, block/delete users, manage all requests, platform statistics |
 
 Public pages: `/` home, `/availability` (live stock of all hospitals), `/find-donors` (contacts visible only to logged-in patients/hospitals).
 

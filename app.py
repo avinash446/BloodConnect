@@ -37,7 +37,10 @@ def create_app():
     from routes.requester import bp as requester_bp
     from routes.hospital import bp as hospital_bp
     from routes.admin import bp as admin_bp
-    for bp in (public_bp, donor_bp, requester_bp, hospital_bp, admin_bp):
+    from routes.verify import bp as verify_bp
+    from routes.notifications import bp as notif_bp
+    from routes.account import bp as account_bp
+    for bp in (public_bp, donor_bp, requester_bp, hospital_bp, admin_bp, verify_bp, notif_bp, account_bp):
         app.register_blueprint(bp)
 
     app.before_request(check_csrf)
@@ -46,12 +49,16 @@ def create_app():
 
     @app.context_processor
     def inject():
-        pending = 0
+        pending = unread = 0
         if session.get("role") == "admin":
             from database import query
             pending = query("SELECT COUNT(*) AS n FROM users WHERE status='pending'", one=True)["n"]
+        elif session.get("user_id"):
+            from database import query
+            unread = query("SELECT COUNT(*) AS n FROM notifications WHERE user_id=%s AND is_read=0",
+                           (session["user_id"],), one=True)["n"]
         return dict(
-            pending_count=pending,
+            pending_count=pending, unread_count=unread,
             csrf_token=csrf_token, app_name=config.APP_NAME, groups=config.BLOOD_GROUPS,
             role=session.get("role"), user_name=session.get("name"),
             role_home=ROLE_HOME.get(session.get("role"), "public.index"),
@@ -97,6 +104,10 @@ def create_app():
 
 
 app = create_app()
+
+# create tables + admin account on every start (data itself lives in the external database)
+from database import bootstrap
+bootstrap()
 
 if __name__ == "__main__":
     # debug only on your own laptop; hosting uses wsgi.py (gunicorn / PythonAnywhere)

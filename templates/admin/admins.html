@@ -1,0 +1,29 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, csrf, password %}
+{% block title %}Administrators{% endblock %}
+{% block heading %}Administrators{% endblock %}
+{% block subheading %}<p class="sub">Add more admins who can approve hospitals, manage users and requests.</p>{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:1.2rem">
+  <div class="card-head"><h2>Add a new administrator</h2></div>
+  <form method="post" data-validate novalidate>
+    {{ csrf() }}
+    <div class="grid-2">
+      <div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" value="{{ f.full_name }}" required minlength="2" maxlength="100"></div>
+      <div class="field"><label for="email">Email</label><input id="email" type="email" name="email" value="{{ f.email }}" required></div>
+      <div class="field"><label for="phone">Mobile number</label><input id="phone" name="phone" value="{{ f.phone }}" required pattern="[6-9][0-9]{9}" inputmode="numeric" maxlength="10"></div>
+      <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ f.city }}" required maxlength="100"></div>
+    </div>
+    <div class="grid-2">{{ password('password', 'Password') }}{{ password('confirm', 'Confirm password') }}</div>
+    <button class="btn primary">{{ icon('plus') }} Add administrator</button>
+  </form>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Name</th><th>Contact</th><th>Last login</th><th></th></tr></thead><tbody>
+{% for a in rows %}<tr>
+  <td><div class="cell-title">{{ a.full_name }}{% if a.email == primary %} <span class="tag green">Main admin</span>{% endif %}{% if a.user_id == session.user_id %} <span class="tag">You</span>{% endif %}</div><div class="cell-sub">{{ a.email }}</div></td>
+  <td>{{ a.phone }}<div class="cell-sub">{{ a.city }}</div></td>
+  <td class="muted">{{ a.last_login|ago }}</td>
+  <td>{% if a.user_id != session.user_id and a.email != primary %}
+    <form method="post" action="{{ url_for('admin.remove_admin', uid=a.user_id) }}" data-confirm="Remove {{ a.full_name }} as administrator?">{{ csrf() }}<button class="btn small danger">{{ icon('trash') }} Remove</button></form>{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% endblock %}

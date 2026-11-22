@@ -22,6 +22,18 @@ if IS_SQLITE:
     sqlite3.register_converter("DATETIME", lambda b: datetime.fromisoformat(b.decode()))
 
 
+def _mysql_args(database=None):
+    args = dict(host=config.DB_HOST, port=config.DB_PORT, user=config.DB_USER,
+                password=config.DB_PASSWORD, connection_timeout=15)
+    if database:
+        args["database"] = database
+    if config.DB_SSL:
+        args["ssl_disabled"] = False
+        if config.DB_SSL_CA:
+            args["ssl_ca"] = config.DB_SSL_CA
+    return args
+
+
 def get_connection():
     if IS_SQLITE:
         conn = sqlite3.connect(config.SQLITE_PATH, detect_types=sqlite3.PARSE_DECLTYPES)
@@ -29,10 +41,7 @@ def get_connection():
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
     import mysql.connector  # imported lazily so SQLite mode works without it
-    return mysql.connector.connect(
-        host=config.DB_HOST, user=config.DB_USER,
-        password=config.DB_PASSWORD, database=config.DB_NAME,
-    )
+    return mysql.connector.connect(**_mysql_args(database=config.DB_NAME))
 
 
 def query(sql, params=(), one=False, commit=False):
@@ -82,6 +91,7 @@ def _split_sql(text):
 
 
 def init_db():
+    """Create all tables (safe to run many times - uses CREATE TABLE IF NOT EXISTS)."""
     here = os.path.dirname(os.path.abspath(__file__))
     if IS_SQLITE:
         conn = get_connection()
@@ -89,25 +99,67 @@ def init_db():
             conn.execute(stmt)
         conn.commit()
         conn.close()
-    else:
-        import mysql.connector
-        conn = mysql.connector.connect(host=config.DB_HOST, user=config.DB_USER,
-                                       password=config.DB_PASSWORD)
-        cur = conn.cursor()
-        sql = open(os.path.join(here, "schema_mysql.sql")).read()
-        # backticks allow names like  user$bloodconnect  (PythonAnywhere style)
-        sql = sql.replace("bloodconnect", "`%s`" % config.DB_NAME)
-        for stmt in _split_sql(sql):
-            try:
-                cur.execute(stmt)
-            except mysql.connector.Error:
-                # Hosting providers don't allow CREATE DATABASE (you create it in their dashboard).
-                if stmt.upper().startswith("CREATE DATABASE"):
-                    continue
-                raise
-        conn.commit()
-        conn.close()
-    print("Tables are ready.")
+        return
+    import mysql.connector
+    try:
+        conn = mysql.connector.connect(**_mysql_args(database=config.DB_NAME))
+    except mysql.connector.Error as e:
+        if e.errno != 1049:          # 1049 = unknown database -> try to create it (local MySQL only)
+            raise
+        tmp = mysql.connector.connect(**_mysql_args())
+        tmp.cursor().execute("CREATE DATABASE IF NOT EXISTS `%s` CHARACTER SET utf8mb4" % config.DB_NAME)
+        tmp.close()
+        conn = mysql.connector.connect(**_mysql_args(database=config.DB_NAME))
+    cur = conn.cursor()
+    for stmt in _split_sql(open(os.path.join(here, "schema_mysql.sql")).read()):
+        head = stmt.upper().lstrip()
+        # the database itself already exists / is selected, so skip these two lines of the schema file
+        if head.startswith("CREATE DATABASE") or head.startswith("USE "):
+            continue
+        cur.execute(stmt)
+    conn.commit()
+    conn.close()
+
+
+def ensure_admin():
+    """Create the primary admin from ADMIN_EMAIL / ADMIN_PASSWORD.
+    The password is re-synced ONLY when you change ADMIN_PASSWORD in the environment (forgot-password rescue).
+    If the admin later changes the password inside the app, restarts do not overwrite it."""
+    import hashlib
+    from werkzeug.security import generate_password_hash
+    email, pw = config.ADMIN_EMAIL, config.ADMIN_PASSWORD
+    if not email or not pw:
+        return
+    if "@" not in email or len(pw) < 8:
+        print("ADMIN_EMAIL must be a valid email and ADMIN_PASSWORD at least 8 characters - admin not created.")
+        return
+    fp = hashlib.sha256(pw.encode()).hexdigest()
+    row = query("SELECT user_id, role FROM users WHERE email=%s", (email,), one=True)
+    if row and row["role"] != "admin":
+        print("ADMIN_EMAIL is already used by a non-admin account; use a different email for the admin.")
+        return
+    stored = query("SELECT svalue FROM app_settings WHERE skey='admin_pw_fp'", one=True)
+    try:
+        if row:
+            if not stored or stored["svalue"] != fp:
+                query("UPDATE users SET password_hash=%s, status='active' WHERE user_id=%s",
+                      (generate_password_hash(pw), row["user_id"]), commit=True)
+        else:
+            create_user("admin", config.ADMIN_NAME, email, "0000000000", pw, "Bengaluru")
+            print("Admin account created:", email)
+        query("DELETE FROM app_settings WHERE skey='admin_pw_fp'", commit=True)
+        query("INSERT INTO app_settings (skey, svalue) VALUES ('admin_pw_fp', %s)", (fp,), commit=True)
+    except Exception as e:           # two gunicorn workers starting together -> the other one won
+        print("Admin sync skipped:", e)
+
+
+def bootstrap():
+    """Called on every app start: tables + admin. Never crashes the website if the DB is briefly down."""
+    try:
+        init_db()
+        ensure_admin()
+    except Exception as e:
+        print("DATABASE BOOTSTRAP FAILED:", repr(e))
 
 
 def create_user(role, full_name, email, phone, password, city, status="active"):
@@ -134,6 +186,8 @@ def create_admin():
 
 if __name__ == "__main__":
     init_db()
+    print("Tables are ready.")
+    ensure_admin()
     if not query("SELECT 1 FROM users WHERE role='admin'", one=True):
         create_admin()
     else:

@@ -1,0 +1,18 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import csrf, password %}
+{% set role_label = "Account" %}{% set role_icon = "lock" %}
+{% block title %}Reset password{% endblock %}
+{% block pitch_title %}Choose a new password.{% endblock %}
+{% block pitch_points %}<li>Code is valid for 10 minutes</li>{% endblock %}
+{% block form %}
+<h1>Reset password</h1>
+<p class="sub">Enter the code sent to <strong>{{ email }}</strong> and choose a new password. Check spam too.</p>
+<form method="post" data-validate novalidate>
+  {{ csrf() }}
+  <div class="field"><label for="code">6-digit code</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus style="letter-spacing:.5em;font-size:1.3rem;text-align:center"></div>
+  {{ password('password', 'New password', hint='At least 8 characters, letters and numbers') }}
+  {{ password('confirm', 'Confirm new password') }}
+  <button class="btn primary block">Reset password</button>
+</form>
+<div class="auth-foot"><a href="{{ url_for('account.forgot') }}">Send a new code</a></div>
+{% endblock %}

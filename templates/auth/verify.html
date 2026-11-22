@@ -1,0 +1,20 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% set role_label = {'donor':'Donor','requester':'Patient / family','hospital':'Hospital or blood bank'}[role] %}{% set role_icon = "mail" %}
+{% block title %}Verify your email{% endblock %}
+{% block pitch_title %}One last step.{% endblock %}
+{% block pitch_points %}
+<li>{{ icon('check-circle') }}<span>Only real, working email addresses can join</span></li>
+<li>{{ icon('check-circle') }}<span>You will get blood request alerts on this email</span></li>
+{% endblock %}
+{% block form %}
+<h1>Verify your email</h1>
+<p class="sub">Enter the 6-digit code we sent to <strong>{{ email }}</strong>. It is valid for 10 minutes. Check the spam folder too.</p>
+<form method="post" data-validate novalidate>
+  {{ csrf() }}
+  <div class="field"><label for="code">Verification code</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus autocomplete="one-time-code" style="letter-spacing:.5em;font-size:1.4rem;text-align:center"></div>
+  <button class="btn primary block">Verify and continue</button>
+</form>
+<form method="post" action="{{ url_for('verify.resend') }}" style="margin-top:1rem">{{ csrf() }}<button class="btn block">Resend code</button></form>
+<div class="auth-foot"><a href="{{ url_for(role ~ '.register') }}">&larr; Wrong email? Start again</a></div>
+{% endblock %}

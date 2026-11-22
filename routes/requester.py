@@ -6,6 +6,9 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 import config
 from database import query, create_user
 from routes._auth import role_login
+from routes.verify import begin_verification
+from notify import notify_new_request
+from werkzeug.security import generate_password_hash
 from utils import (login_required, form, validate_account, validate_password, flash_all,
                    start_session, PHONE_RE)
 
@@ -28,10 +31,10 @@ def register():
         if errors:
             flash_all(errors)
             return render_template("requester/register.html", f=f)
-        uid = create_user("requester", f["full_name"], f["email"], f["phone"], request.form["password"], f["city"])
-        start_session(query("SELECT * FROM users WHERE user_id=%s", (uid,), one=True))
-        flash("Your account is ready. You can now post a blood request.", "success")
-        return redirect(url_for("requester.dashboard"))
+        resp = begin_verification("requester", f, generate_password_hash(request.form["password"]))
+        if resp:
+            return resp
+        return render_template("requester/register.html", f=f)
     return render_template("requester/register.html", f=f)
 
 
@@ -81,7 +84,13 @@ def new_request():
                     (me["user_id"], f["patient_name"], f["blood_group"], int(f["units_required"]),
                      f["hospital_name"], f["city"], f["contact_phone"], date.fromisoformat(f["needed_by"]),
                      f["urgency"], f["note"] or None, datetime.now()), commit=True)
-        flash("Request posted. Matching donors can now see it and respond.", "success")
+        try:
+            nd, nb = notify_new_request(rid, {**f, "units_required": int(f["units_required"]),
+                                              "needed_by": date.fromisoformat(f["needed_by"])}, request.url_root)
+        except Exception as e:            # an alert problem must never lose the request itself
+            print("NOTIFY FAILED:", repr(e), flush=True)
+            nd = nb = 0
+        flash(f"Request posted. {nd} matching donor(s) and {nb} hospital / blood bank(s) in {f['city']} were alerted.", "success")
         return redirect(url_for("requester.detail", rid=rid))
     f.setdefault("city", me["city"])
     f["city"] = f["city"] or me["city"]

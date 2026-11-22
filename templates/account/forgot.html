@@ -1,0 +1,16 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import csrf %}
+{% set role_label = "Account" %}{% set role_icon = "lock" %}
+{% block title %}Forgot password{% endblock %}
+{% block pitch_title %}Locked out? It happens.{% endblock %}
+{% block pitch_points %}<li>We email you a 6-digit code to set a new password</li>{% endblock %}
+{% block form %}
+<h1>Forgot password</h1>
+<p class="sub">Enter the email you registered with. Works for donors, patients, hospitals and admins.</p>
+<form method="post" data-validate novalidate>
+  {{ csrf() }}
+  <div class="field"><label for="email">Email address</label><input id="email" type="email" name="email" value="{{ email }}" required autofocus></div>
+  <button class="btn primary block">Send code</button>
+</form>
+<div class="auth-foot"><a href="{{ url_for('public.choose_login') }}">&larr; Back to login</a></div>
+{% endblock %}

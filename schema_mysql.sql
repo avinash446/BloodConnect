@@ -85,4 +85,30 @@ CREATE TABLE IF NOT EXISTS donations (
   FOREIGN KEY (donor_id)    REFERENCES users(user_id) ON DELETE CASCADE,
   FOREIGN KEY (hospital_id) REFERENCES users(user_id) ON DELETE SET NULL,
   FOREIGN KEY (request_id)  REFERENCES blood_requests(request_id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS email_verifications (
+  email       VARCHAR(120) PRIMARY KEY,
+  code_hash   VARCHAR(64)  NOT NULL,
+  payload     TEXT         NOT NULL,
+  attempts    INT          NOT NULL DEFAULT 0,
+  expires_at  DATETIME     NOT NULL,
+  last_sent   DATETIME     NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  notification_id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT NOT NULL,
+  title      VARCHAR(150) NOT NULL,
+  body       VARCHAR(400) NOT NULL,
+  link       VARCHAR(200) NULL,
+  is_read    TINYINT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  INDEX idx_notif_user (user_id, is_read),
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  skey   VARCHAR(60) PRIMARY KEY,
+  svalue VARCHAR(255) NOT NULL
 )

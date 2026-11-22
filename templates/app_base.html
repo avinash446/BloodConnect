@@ -5,7 +5,7 @@
  'donor': [('donor.dashboard','Dashboard','home'),('donor.requests','Requests for me','droplet'),('donor.history','My donations','activity'),('donor.profile','My profile','user')],
  'requester': [('requester.dashboard','My requests','clipboard'),('requester.new_request','New request','plus'),('public.find_donors','Find donors','search'),('requester.profile','My profile','user')],
  'hospital': [('hospital.dashboard','Blood stock','layers'),('hospital.requests','Open requests','droplet'),('hospital.donations','Donations','heart'),('public.find_donors','Find donors','search'),('hospital.profile','Organisation','building')],
- 'admin': [('admin.dashboard','Overview','gauge'),('admin.users','Users','users'),('admin.requests','All requests','clipboard')],
+ 'admin': [('admin.dashboard','Overview','gauge'),('admin.users','Users','users'),('admin.admins','Admins','shield'),('admin.requests','All requests','clipboard')],
 } %}
 {% set ROLE_NAMES = {'donor':'Donor','requester':'Patient / family','hospital':'Hospital / blood bank','admin':'Administrator'} %}
 {% block shell %}
@@ -18,10 +18,13 @@
       <a href="{{ url_for(ep) }}" class="{{ 'active' if request.endpoint == ep }}">{{ icon(ic) }} {{ label }}
         {% if ep == 'admin.users' and pending_count %}<span class="badge">{{ pending_count }}</span>{% endif %}</a>
       {% endfor %}
+      {% if role != 'admin' %}<a href="{{ url_for('notifications.index') }}" class="{{ 'active' if request.endpoint == 'notifications.index' }}">{{ icon('bell') }} Notifications
+        {% if unread_count %}<span class="badge">{{ unread_count }}</span>{% endif %}</a>{% endif %}
       <a href="{{ url_for('public.availability') }}">{{ icon('droplet') }} Public availability</a>
     </nav>
     <div class="bottom">
       <div class="userchip" style="margin-bottom:.8rem;color:#fff"><span class="avatar">{{ user_name[:1]|upper }}</span><span>{{ user_name }}</span></div>
+      <a class="btn small" style="margin-bottom:.5rem" href="{{ url_for('account.change_password') }}">{{ icon('lock') }} Change password</a>
       <form method="post" action="{{ url_for('public.logout') }}">{{ csrf() }}<button class="btn small">{{ icon('logout') }} Log out</button></form>
     </div>
   </aside>

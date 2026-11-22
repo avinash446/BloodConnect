@@ -6,6 +6,8 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 import config
 from database import query, create_user, transaction
 from routes._auth import role_login
+from routes.verify import begin_verification
+from werkzeug.security import generate_password_hash
 from utils import (login_required, form, validate_account, validate_password, flash_all, eligible_on)
 
 bp = Blueprint("hospital", __name__, url_prefix="/hospital")
@@ -30,12 +32,11 @@ def register():
         if errors:
             flash_all(errors)
             return render_template("hospital/register.html", f=f)
-        uid = create_user("hospital", f["full_name"], f["email"], f["phone"], request.form["password"],
-                          f["city"], status="pending")
-        query("INSERT INTO hospital_profiles (user_id, org_name, org_type, license_no, address) "
-              "VALUES (%s,%s,%s,%s,%s)", (uid, f["org_name"], f["org_type"], f["license_no"], f["address"]),
-              commit=True)
-        return render_template("hospital/registered.html", f=f)
+        resp = begin_verification("hospital", f, generate_password_hash(request.form["password"]),
+                                  {k: f[k] for k in ("org_name", "org_type", "license_no", "address")})
+        if resp:
+            return resp
+        return render_template("hospital/register.html", f=f)
     return render_template("hospital/register.html", f=f)
 
 

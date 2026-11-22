@@ -1,3 +1,5 @@
+> **Render use madtha iddre `DEPLOY_RENDER.md` odi** (permanent database, admin auto-create, email verification).
+
 # BloodConnect – Website link + Mobile app
 
 Project ge ee update aagide: **PWA** (phone alli "Install app") + hosting-ready (`wsgi.py`, gunicorn).

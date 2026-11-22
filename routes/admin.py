@@ -2,9 +2,9 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort
 
 import config
-from database import query
+from database import query, transaction, create_user
 from routes._auth import role_login
-from utils import login_required
+from utils import login_required, form, validate_account, validate_password, flash_all
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -85,7 +85,19 @@ def delete_user(uid):
     u = query("SELECT * FROM users WHERE user_id=%s AND role<>'admin'", (uid,), one=True)
     if not u:
         abort(404)
-    query("DELETE FROM users WHERE user_id=%s", (uid,), commit=True)
+    transaction([
+        ("DELETE FROM request_responses WHERE donor_id=%s OR request_id IN "
+         "(SELECT request_id FROM (SELECT request_id FROM blood_requests WHERE requester_id=%s) t)", (uid, uid)),
+        ("DELETE FROM blood_requests WHERE requester_id=%s", (uid,)),
+        ("UPDATE blood_requests SET fulfilled_by=NULL WHERE fulfilled_by=%s", (uid,)),
+        ("DELETE FROM donations WHERE donor_id=%s", (uid,)),
+        ("UPDATE donations SET hospital_id=NULL WHERE hospital_id=%s", (uid,)),
+        ("DELETE FROM blood_stock WHERE hospital_id=%s", (uid,)),
+        ("DELETE FROM notifications WHERE user_id=%s", (uid,)),
+        ("DELETE FROM donor_profiles WHERE user_id=%s", (uid,)),
+        ("DELETE FROM hospital_profiles WHERE user_id=%s", (uid,)),
+        ("DELETE FROM users WHERE user_id=%s", (uid,)),
+    ])
     flash(f"{u['full_name']} was removed.", "success")
     return redirect(request.referrer or url_for("admin.users"))
 
@@ -121,3 +133,41 @@ def delete_request(rid):
     query("DELETE FROM blood_requests WHERE request_id=%s", (rid,), commit=True)
     flash("Request removed.", "success")
     return redirect(url_for("admin.requests"))
+
+
+# ------------------------------------------------------------ manage administrators
+@bp.route("/admins", methods=["GET", "POST"])
+@login_required("admin")
+def admins():
+    f = form("full_name", "email", "phone", "city")
+    if request.method == "POST":
+        errors = validate_account(f)
+        errors += validate_password(request.form.get("password", ""), request.form.get("confirm", ""))
+        if errors:
+            flash_all(errors)
+        else:
+            create_user("admin", f["full_name"], f["email"], f["phone"], request.form["password"], f["city"])
+            flash(f"{f['full_name']} is now an administrator. Share the email and password with them privately.", "success")
+            return redirect(url_for("admin.admins"))
+    rows = query("SELECT user_id, full_name, email, phone, city, status, created_at, last_login "
+                 "FROM users WHERE role='admin' ORDER BY user_id")
+    return render_template("admin/admins.html", rows=rows, f=f, primary=config.ADMIN_EMAIL)
+
+
+@bp.route("/admins/<int:uid>/remove", methods=["POST"])
+@login_required("admin")
+def remove_admin(uid):
+    u = query("SELECT * FROM users WHERE user_id=%s AND role='admin'", (uid,), one=True)
+    if not u:
+        abort(404)
+    if uid == session["user_id"]:
+        flash("You cannot remove your own admin account.", "error")
+    elif config.ADMIN_EMAIL and u["email"] == config.ADMIN_EMAIL:
+        flash("The main admin (set in ADMIN_EMAIL) cannot be removed here.", "error")
+    elif query("SELECT COUNT(*) AS n FROM users WHERE role='admin'", one=True)["n"] <= 1:
+        flash("At least one administrator must remain.", "error")
+    else:
+        transaction([("DELETE FROM notifications WHERE user_id=%s", (uid,)),
+                     ("DELETE FROM users WHERE user_id=%s", (uid,))])
+        flash(f"{u['full_name']} is no longer an administrator.", "success")
+    return redirect(url_for("admin.admins"))

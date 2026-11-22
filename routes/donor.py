@@ -6,6 +6,8 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 import config
 from database import query, create_user, transaction
 from routes._auth import role_login
+from routes.verify import begin_verification
+from werkzeug.security import generate_password_hash
 from utils import (login_required, form, validate_account, validate_password, flash_all,
                    start_session, can_donate_to, donor_can_donate, eligible_on, compatible_donor_groups)
 
@@ -42,13 +44,13 @@ def register():
             flash_all(errors)
             f["password"] = f["confirm"] = ""
             return render_template("donor/register.html", f=f)
-        uid = create_user("donor", f["full_name"], f["email"], f["phone"], request.form["password"], f["city"])
-        query("INSERT INTO donor_profiles (user_id, age, gender, blood_group, area, availability) "
-              "VALUES (%s,%s,%s,%s,%s,1)", (uid, int(f["age"]), f["gender"], f["blood_group"], f["area"] or None),
-              commit=True)
-        start_session(query("SELECT * FROM users WHERE user_id=%s", (uid,), one=True))
-        flash("Thank you for joining as a donor. You can now respond to blood requests.", "success")
-        return redirect(url_for("donor.dashboard"))
+        # account is created only after the e-mail code is verified (routes/verify.py)
+        resp = begin_verification("donor", f, generate_password_hash(request.form["password"]),
+                                  {k: f[k] for k in ("age", "gender", "blood_group", "area")})
+        if resp:
+            return resp
+        f["password"] = f["confirm"] = ""
+        return render_template("donor/register.html", f=f)
     return render_template("donor/register.html", f=f)
 
 
