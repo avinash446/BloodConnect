@@ -153,13 +153,68 @@ def ensure_admin():
         print("Admin sync skipped:", e)
 
 
+_ready = False
+_last_try = 0.0
+
+
+def config_problem():
+    """Return a message if the DB setup would silently lose data, else None."""
+    if config.ON_RENDER and not config.ALLOW_EPHEMERAL_DB:
+        if IS_SQLITE:
+            return ("DB_ENGINE is 'sqlite' on Render. Render's disk is temporary, so all registered data "
+                    "would be erased on restart. Use an external MySQL/TiDB database (see DEPLOY_RENDER.md).")
+        if config.DB_HOST in ("", "localhost", "127.0.0.1"):
+            return ("DB_HOST is not set (still 'localhost') on Render. Add DB_HOST, DB_PORT, DB_USER, "
+                    "DB_PASSWORD, DB_NAME and DB_SSL=1 in Render > Environment (see DEPLOY_RENDER.md).")
+    return None
+
+
+def is_ready():
+    return _ready
+
+
 def bootstrap():
-    """Called on every app start: tables + admin. Never crashes the website if the DB is briefly down."""
+    """Called on app start (and retried on requests until it works): tables + admin.
+    Never crashes the website if the DB is briefly down."""
+    global _ready, _last_try
+    import time
+    _last_try = time.time()
+    problem = config_problem()
+    if problem:
+        print("=" * 70, "\nDATABASE CONFIG PROBLEM:", problem, "\n" + "=" * 70)
+        _ready = False
+        return False
     try:
         init_db()
         ensure_admin()
+        _ready = True
+        print("Database ready (%s)." % ("sqlite" if IS_SQLITE else "mysql @ %s" % config.DB_HOST))
     except Exception as e:
+        _ready = False
         print("DATABASE BOOTSTRAP FAILED:", repr(e))
+    return _ready
+
+
+def retry_bootstrap(min_gap=10):
+    """Re-run bootstrap at most every `min_gap` seconds (used when the DB was down at startup)."""
+    import time
+    if _ready:
+        return True
+    if time.time() - _last_try < min_gap:
+        return False
+    return bootstrap()
+
+
+def health():
+    """Info for the /health page: is the DB reachable and is it permanent?"""
+    info = {"engine": config.DB_ENGINE, "host": None if IS_SQLITE else config.DB_HOST,
+            "persistent": not (IS_SQLITE and config.ON_RENDER), "problem": config_problem()}
+    try:
+        info["users"] = query("SELECT COUNT(*) AS n FROM users", one=True)["n"]
+        info["db"] = "ok"
+    except Exception as e:
+        info["db"] = "error: %r" % (e,)
+    return info
 
 
 def create_user(role, full_name, email, phone, password, city, status="active"):

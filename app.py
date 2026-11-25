@@ -43,6 +43,27 @@ def create_app():
     for bp in (public_bp, donor_bp, requester_bp, hospital_bp, admin_bp, verify_bp, notif_bp, account_bp):
         app.register_blueprint(bp)
 
+    @app.route("/health")
+    def health():
+        from database import health as db_health
+        info = db_health()
+        return info, (200 if info["db"] == "ok" and not info["problem"] else 503)
+
+    @app.before_request
+    def db_guard():
+        """Never accept registrations while the database is mis-configured or down."""
+        if request.endpoint in ("static", "service_worker", "offline", "health"):
+            return None
+        import database
+        if database.config_problem():
+            return render_template("public/error.html", code=503, title="Database not configured",
+                message="The site owner must connect a permanent database (see DEPLOY_RENDER.md). "
+                        "Registration is disabled so that no data is lost."), 503
+        if not database.retry_bootstrap():
+            return render_template("public/error.html", code=503, title="Temporarily unavailable",
+                message="The database is not reachable right now. Please try again in a minute."), 503
+        return None
+
     app.before_request(check_csrf)
     # globals (not only context) so imported macros can use them too
     app.jinja_env.globals.update(csrf_token=csrf_token, groups=config.BLOOD_GROUPS)

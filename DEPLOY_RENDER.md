@@ -5,6 +5,10 @@ Render free plan alli file system **temporary**. SQLite file (`bloodconnect.db`)
 delete aagutte -> admin account + registered users ella hogtha ittu.
 **Fix:** data ge external free database (TiDB Cloud) use madodu. Render restart aadru data ulibutte.
 
+> **Safety guard:** on Render the app now refuses to run (HTTP 503 page) if `DB_ENGINE=sqlite` or `DB_HOST` is
+> not set, so you never lose data silently. Open `https://<your-site>.onrender.com/health` to check:
+> `"db": "ok"` and `"persistent": true` means data is safe. (`ALLOW_EPHEMERAL_DB=1` overrides - demos only.)
+
 ## Step 1 – Free permanent database (TiDB Cloud Starter, MySQL-compatible)
 1. https://tidbcloud.com -> sign up (free) -> **Create Starter instance** (region: Singapore / Mumbai).
 2. **Connect** button -> "Connect with: General" -> password generate madi. Host, Port (4000), User (`xxxx.root`), Password nodkoli.

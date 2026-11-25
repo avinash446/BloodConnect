@@ -14,6 +14,11 @@ DB_SSL = os.getenv("DB_SSL", "0") == "1"                # set 1 for TiDB Cloud /
 DB_SSL_CA = os.getenv("DB_SSL_CA", "")                  # optional path to CA file
 SQLITE_PATH = os.getenv("SQLITE_PATH", os.path.join(os.path.dirname(__file__), "bloodconnect.db"))
 
+# Render sets RENDER=true automatically. Its free file system is wiped on every restart/redeploy,
+# so SQLite / localhost DB there means registered data is LOST. We block that unless you opt in.
+ON_RENDER = bool(os.getenv("RENDER"))
+ALLOW_EPHEMERAL_DB = os.getenv("ALLOW_EPHEMERAL_DB", "0") == "1"   # only for throw-away demos
+
 APP_NAME = "BloodConnect"
 
 # Business rules
