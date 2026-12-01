@@ -12,8 +12,21 @@ from database import query, transaction
 from utils import compatible_donor_groups, eligible_on
 
 
+_ALIASES = {"bangalore": "bengaluru", "bengalooru": "bengaluru", "blr": "bengaluru", "bangaluru": "bengaluru",
+            "bombay": "mumbai", "madras": "chennai", "mysore": "mysuru", "mangalore": "mangaluru",
+            "belgaum": "belagavi", "hubli": "hubballi", "gulbarga": "kalaburagi", "shimoga": "shivamogga"}
+
+
+def _norm(c):
+    c = " ".join((c or "").strip().lower().replace(",", " ").replace(".", " ").split())
+    for k, v in _ALIASES.items():
+        c = c.replace(k, v)
+    return c
+
+
 def _near(a, b):
-    a, b = (a or "").strip().lower(), (b or "").strip().lower()
+    """Same city, ignoring case / spelling variants (Bangalore = Bengaluru) / extra words ('Bengaluru, Karnataka')."""
+    a, b = _norm(a), _norm(b)
     return bool(a and b and (a in b or b in a))
 
 
@@ -35,7 +48,10 @@ def notify_new_request(rid, r, base_url):
     banks = query(
         "SELECT u.user_id, u.email, u.city, h.org_name FROM users u "
         "JOIN hospital_profiles h ON h.user_id=u.user_id WHERE u.role='hospital' AND u.status='active'")
-    banks = [x for x in banks if _near(x["city"], r["city"])]
+    local = [x for x in banks if _near(x["city"], r["city"])]
+    # A hospital / blood bank must never miss a request just because it typed its city differently:
+    # if nobody matches the city, alert every approved hospital / blood bank.
+    banks = local or banks
 
     title = f"{r['urgency']}: {r['blood_group']} blood needed in {r['city']}"
     body = (f"{r['units_required']} unit(s) of {r['blood_group']} needed at {r['hospital_name']}, {r['city']} "

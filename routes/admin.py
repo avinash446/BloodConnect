@@ -1,4 +1,6 @@
 """Administrator console: approvals, users, requests and platform statistics."""
+from datetime import date, datetime
+
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort
 
 import config
@@ -62,6 +64,24 @@ def users():
     return render_template("admin/users.html", rows=rows, role_f=role, q=q)
 
 
+def _backfill_requests(uid, city):
+    """Newly approved hospital: give it an alert for every request that is still open in its city."""
+    from notify import _near
+    now = datetime.now()
+    open_reqs = query("SELECT * FROM blood_requests WHERE status IN ('Pending','In Progress') AND needed_by >= %s",
+                      (date.today(),))
+    stmts = [("INSERT INTO notifications (user_id,title,body,link,is_read,created_at) VALUES (%s,%s,%s,%s,0,%s)",
+              (uid, f"{r['urgency']}: {r['blood_group']} blood needed in {r['city']}",
+               f"{r['units_required']} unit(s) of {r['blood_group']} needed at {r['hospital_name']}, {r['city']} "
+               f"by {r['needed_by'].strftime('%d %b %Y')}.", "/hospital/requests", now))
+             for r in open_reqs if _near(r["city"], city)]
+    if stmts:
+        try:
+            transaction(stmts)
+        except Exception as e:
+            print("BACKFILL ERROR:", repr(e), flush=True)
+
+
 @bp.route("/users/<int:uid>/status", methods=["POST"])
 @login_required("admin")
 def set_user_status(uid):
@@ -73,6 +93,7 @@ def set_user_status(uid):
         abort(404)
     query("UPDATE users SET status=%s WHERE user_id=%s", (s, uid), commit=True)
     if u["status"] == "pending" and s == "active":
+        _backfill_requests(uid, u["city"])
         flash(f"{u['full_name']}'s organisation is approved and can now log in.", "success")
     else:
         flash(f"{u['full_name']} is now {'active' if s == 'active' else 'blocked'}.", "success")

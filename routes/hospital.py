@@ -63,8 +63,9 @@ def dashboard():
     me = query("SELECT u.*, h.org_name, h.org_type FROM users u JOIN hospital_profiles h ON h.user_id=u.user_id "
                "WHERE u.user_id=%s", (hid,), one=True)
     stock = _stock(hid)
-    open_reqs = query("SELECT COUNT(*) AS n FROM blood_requests WHERE status IN ('Pending','In Progress') "
-                      "AND needed_by >= %s AND city LIKE %s", (date.today(), f"%{me['city']}%"), one=True)["n"]
+    from notify import _near   # same city matching as the alerts (Bangalore = Bengaluru)
+    open_reqs = sum(1 for r in query("SELECT city FROM blood_requests WHERE status IN ('Pending','In Progress') "
+                                     "AND needed_by >= %s", (date.today(),)) if _near(r["city"], me["city"]))
     recent = query("SELECT d.*, u.full_name FROM donations d JOIN users u ON u.user_id=d.donor_id "
                    "WHERE d.hospital_id=%s ORDER BY d.donation_id DESC LIMIT 5", (hid,))
     fulfilled = query("SELECT COUNT(*) AS n FROM blood_requests WHERE fulfilled_by=%s", (hid,), one=True)["n"]
