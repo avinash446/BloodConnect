@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">BloodConnect</string>
+    <string name="loading">Starting BloodConnect…</string>
+    <string name="loading_slow">Server is waking up, please wait a moment…</string>
+</resources>

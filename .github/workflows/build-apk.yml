@@ -1,0 +1,57 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "Website URL (optional – else android/app_url.txt is used)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build APK
+        working-directory: android
+        env:
+          APP_URL: ${{ github.event.inputs.app_url }}
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk BloodConnect.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BloodConnect-apk
+          path: BloodConnect.apk
+
+      # Always keep the newest APK on the Releases page (easy to download on phone)
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: BloodConnect APK (latest)
+          body: "Download BloodConnect.apk and install on your Android phone."
+          files: BloodConnect.apk

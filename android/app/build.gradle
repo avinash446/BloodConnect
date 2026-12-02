@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Website URL the app opens. Priority: APP_URL env var (GitHub Actions input) > android/app_url.txt
+def readAppUrl() {
+    def env = System.getenv("APP_URL")
+    if (env != null && !env.trim().isEmpty()) return env.trim()
+    def f = rootProject.file("app_url.txt")
+    if (f.exists()) {
+        def line = f.readLines().find { it.trim() && !it.trim().startsWith("#") }
+        if (line) return line.trim()
+    }
+    return "https://example.onrender.com"
+}
+def appUrl = readAppUrl().replaceAll('/+$', '')
+
+android {
+    namespace 'com.bloodconnect.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.bloodconnect.app"
+        minSdk 24
+        targetSdk 34
+        // every GitHub run gets a bigger number so new APK installs over the old one
+        versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+        buildConfigField "String", "APP_URL", "\"${appUrl}\""
+    }
+
+    // Fixed keystore -> same signature on every build -> app updates without uninstalling.
+    // (College project key. For Play Store use your own private keystore + GitHub secrets.)
+    signingConfigs {
+        main {
+            storeFile rootProject.file("bloodconnect.keystore")
+            storePassword "bloodconnect123"
+            keyAlias "bloodconnect"
+            keyPassword "bloodconnect123"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.main
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.main
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+}

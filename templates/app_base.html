@@ -7,6 +7,7 @@
  'hospital': [('hospital.dashboard','Blood stock','layers'),('hospital.requests','Open requests','droplet'),('hospital.donations','Donations','heart'),('public.find_donors','Find donors','search'),('hospital.profile','Organisation','building')],
  'admin': [('admin.dashboard','Overview','gauge'),('admin.users','Users','users'),('admin.admins','Admins','shield'),('admin.requests','All requests','clipboard')],
 } %}
+{% set SHORT = {'Dashboard':'Home','Requests for me':'Requests','My donations':'Donations','My profile':'Profile','My requests':'Requests','New request':'New','Find donors':'Donors','Blood stock':'Stock','Open requests':'Requests','Organisation':'Profile','Overview':'Overview','All requests':'Requests'} %}
 {% set ROLE_NAMES = {'donor':'Donor','requester':'Patient / family','hospital':'Hospital / blood bank','admin':'Administrator'} %}
 {% block shell %}
 <div class="shell">
@@ -37,5 +38,12 @@
     {{ flashes() }}
     {% block content %}{% endblock %}
   </div>
+  <nav class="tabbar" aria-label="Quick navigation">
+    {% for ep, label, ic in NAV[role][:4] %}
+    <a href="{{ url_for(ep) }}" class="{{ 'active' if request.endpoint == ep }}">{{ icon(ic) }}<span>{{ SHORT.get(label, label) }}</span>
+      {% if ep == 'admin.users' and pending_count %}<i class="dot"></i>{% endif %}</a>
+    {% endfor %}
+    <button type="button" data-menu aria-label="More">{{ icon('menu') }}<span>More</span>{% if unread_count %}<i class="dot"></i>{% endif %}</button>
+  </nav>
 </div>
 {% endblock %}

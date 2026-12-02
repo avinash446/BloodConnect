@@ -30,7 +30,7 @@
 </div></section>
 
 {% if urgent %}
-<section class="section" style="padding-bottom:0"><div class="container">
+<section class="section urgent-sec" style="padding-bottom:0"><div class="container">
   <div class="section-head"><h2>Needed right now</h2><p>Open urgent requests. If your blood group is compatible, log in as a donor to help.</p></div>
   <div class="urgent-list">
     {% for r in urgent %}
@@ -42,7 +42,7 @@
 </div></section>
 {% endif %}
 
-<section class="section"><div class="container">
+<section class="section web-only"><div class="container">
   <div class="section-head"><h2>One platform, four ways to take part</h2><p>Every group has its own sign-in and its own dashboard.</p></div>
   <div class="role-grid">
     <div class="role-card"><span class="ico">{{ icon('heart') }}</span><h3>Donors</h3><p>Register once, see requests that match your blood group, and track when you can donate next.</p>
@@ -56,7 +56,7 @@
   </div>
 </div></section>
 
-<section class="section alt"><div class="container">
+<section class="section alt web-only"><div class="container">
   <div class="section-head"><h2>How a request gets answered</h2></div>
   <ol class="steps" style="padding:0;margin:0">
     <li><h3>Post the request</h3><p class="muted">Enter the patient, blood group, units, hospital and the date blood is needed.</p></li>
@@ -65,8 +65,9 @@
   </ol>
 </div></section>
 
-<section class="section"><div class="container">
+<section class="section web-only"><div class="container">
   <div class="cta-band"><div><h2>Check blood stock before you search</h2><p>See units available at every registered hospital and blood bank, by blood group.</p></div>
     <a class="btn" href="{{ url_for('public.availability') }}">View blood availability</a></div>
 </div></section>
+<p class="app-note app-only">A matching blood group does not confirm medical eligibility. Hospitals and licensed blood banks must verify every donation.</p>
 {% endblock %}

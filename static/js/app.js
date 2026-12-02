@@ -64,4 +64,18 @@
     if (e.defaultPrevented) return;
     setTimeout(() => $$("button:not([type=button])", f).forEach(b => { if (!f.dataset.confirm) b.disabled = true; }), 0);
   }));
+
+  // App feel: thin loading bar while the next screen loads (server-rendered pages)
+  const bar = document.getElementById("topload");
+  const startBar = () => { if (bar) { bar.classList.remove("done"); bar.classList.add("run"); } };
+  document.addEventListener("click", e => {
+    const a = e.target.closest("a[href]");
+    if (!a || e.defaultPrevented || a.target === "_blank" || e.ctrlKey || e.metaKey) return;
+    const h = a.getAttribute("href");
+    if (!h || h.startsWith("#") || /^(tel:|mailto:|sms:|javascript:)/i.test(h)) return;
+    if (a.origin && a.origin !== location.origin) return;
+    startBar();
+  });
+  $$("form").forEach(f => f.addEventListener("submit", () => { if (!f.dataset.confirm) setTimeout(() => { if (!f.hasAttribute("data-stay")) startBar(); }, 0); }));
+  window.addEventListener("pageshow", () => { if (bar) bar.classList.remove("run"); });
 })();

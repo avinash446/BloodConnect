@@ -1,0 +1,3 @@
+# Nimma Render website URL ide file alli ONDE line alli haaki (https:// irbeku, last alli / beda).
+# Example: https://bloodconnect-abcd.onrender.com
+https://YOUR-APP-NAME.onrender.com
