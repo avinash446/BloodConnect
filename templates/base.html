@@ -21,6 +21,7 @@
 {% block shell %}
 <div class="public-wrap">
 <header class="site-header"><div class="container">
+  <button type="button" class="global-back" data-back data-back-fallback="{{ url_for('public.index') }}" aria-label="Go back">{{ icon('arrow-left') }}</button>
   <a class="brand" href="{{ url_for('public.index') }}">{{ mark() }}<span>Blood<b>Connect</b></span></a>
   {% if not session.user_id %}<div class="top-auth">
     <a class="btn small" href="{{ url_for('public.choose_login') }}">Log in</a>

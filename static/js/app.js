@@ -6,6 +6,15 @@
   $$("[data-dismiss]").forEach(b => b.addEventListener("click", () => b.closest(".flash").remove()));
   $$(".flash.success").forEach(f => setTimeout(() => f.remove(), 7000));
 
+  // In-app back navigation: never send the user outside the app/site.
+  $$('[data-back]').forEach(button => button.addEventListener('click', () => {
+    const fallback = button.dataset.backFallback || '/';
+    let sameSite = false;
+    try { sameSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (_) {}
+    if (sameSite && history.length > 1) history.back();
+    else location.href = fallback;
+  }));
+
   // Mobile navigation
   const nt = document.querySelector("[data-nav-toggle]");
   if (nt) nt.addEventListener("click", () => document.getElementById("main-nav").classList.toggle("open"));
