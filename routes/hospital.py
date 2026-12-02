@@ -140,7 +140,7 @@ def donations():
         if ref:
             donor = query("SELECT u.user_id, u.full_name, d.blood_group, d.last_donation FROM users u "
                           "JOIN donor_profiles d ON d.user_id=u.user_id "
-                          "WHERE u.role='donor' AND (u.email=%s OR u.phone=%s)", (ref, ref), one=True)
+                          "WHERE u.role IN ('donor','requester') AND (u.email=%s OR u.phone=%s)", (ref, ref), one=True)
         if not donor:
             errors.append("No donor found with that email or phone number.")
         if not f["units"].isdigit() or not 1 <= int(f["units"]) <= 3:

@@ -7,7 +7,7 @@
   <p>Search available donors whose blood group is compatible with the patient. Only donors who are available and eligible to donate are listed.</p>
 </div></div>
 <div class="page-body"><div class="container">
-  <form class="filters" method="get">
+  <form class="filters stack" method="get">
     <div class="field"><label for="bg">Patient's blood group</label>
       <select id="bg" name="blood_group" required><option value="">Select</option>{% for g in groups %}<option {{ 'selected' if bg == g }}>{{ g }}</option>{% endfor %}</select></div>
     <div class="field"><label for="city">City or area</label><input id="city" name="city" value="{{ city }}" placeholder="e.g. Bengaluru"></div>
@@ -15,7 +15,7 @@
     <button class="btn primary">{{ icon('search') }} Search</button>
   </form>
   {% if not can_see %}
-  <div class="callout info" style="margin-bottom:1.2rem">{{ icon('lock') }}<div>Donor names are shortened and phone numbers are hidden. <a href="{{ url_for('requester.login') }}">Log in</a> or <a href="{{ url_for('requester.register') }}">register as a patient / family</a> to see contact details, or post a request so donors contact you.</div></div>
+  <div class="callout info" style="margin-bottom:1.2rem">{{ icon('lock') }}<div>Donor names are shortened and phone numbers are hidden. <a href="{{ url_for('public.choose_login') }}">Log in</a> or <a href="{{ url_for('public.choose_register') }}">create an account</a> to see contact details, or post a request so donors contact you.</div></div>
   {% endif %}
   {% if searched %}
     {% if donors %}

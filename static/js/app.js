@@ -9,13 +9,23 @@
   // Mobile navigation
   const nt = document.querySelector("[data-nav-toggle]");
   if (nt) nt.addEventListener("click", () => document.getElementById("main-nav").classList.toggle("open"));
-  const mb = document.querySelector("[data-menu]");
-  if (mb) {
-    mb.addEventListener("click", e => { e.stopPropagation(); document.body.classList.toggle("menu-open"); });
-    document.addEventListener("click", e => {
-      if (document.body.classList.contains("menu-open") && !e.target.closest("#sidebar")) document.body.classList.remove("menu-open");
-    });
-  }
+  // "More" / menu buttons (top bar button and bottom tab bar button both open the side menu)
+  $$("[data-menu]").forEach(mb => mb.addEventListener("click", e => {
+    e.preventDefault(); e.stopPropagation(); document.body.classList.toggle("menu-open");
+  }));
+  document.addEventListener("click", e => {
+    if (document.body.classList.contains("menu-open") && !e.target.closest("#sidebar") && !e.target.closest("[data-menu]"))
+      document.body.classList.remove("menu-open");
+  });
+  // links inside the open menu: close it (page changes anyway)
+  $$("#sidebar a").forEach(a => a.addEventListener("click", () => document.body.classList.remove("menu-open")));
+
+  // Reveal extra fields when a checkbox is ticked (register: "I also want to donate")
+  $$("[data-reveal]").forEach(cb => {
+    const box = document.getElementById(cb.dataset.reveal);
+    const apply = () => { box.hidden = !cb.checked; $$("[data-req]", box).forEach(el => { el.required = cb.checked; }); };
+    cb.addEventListener("change", apply); apply();
+  });
 
   // Show / hide password
   $$("[data-toggle-pw]").forEach(b => b.addEventListener("click", () => {

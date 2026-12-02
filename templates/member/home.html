@@ -1,0 +1,52 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, blood, empty, status_tag, csrf %}
+{% block title %}Home{% endblock %}
+{% block heading %}Hello, {{ user_name.split()[0] }}{% endblock %}
+{% block subheading %}<p class="sub">{{ 'Donor and requester account' if p else 'Requester account' }}</p>{% endblock %}
+{% block content %}
+<div class="quick">
+  <a class="quick-card need" href="{{ url_for('requester.new_request') }}"><span class="ico">{{ icon('droplet') }}</span><b>I need blood</b><span>Post a request</span></a>
+  {% if p %}
+  <a class="quick-card give" href="{{ url_for('donor.requests') }}"><span class="ico">{{ icon('heart') }}</span><b>I can donate</b><span>See requests for me</span></a>
+  {% else %}
+  <a class="quick-card give" href="{{ url_for('donor.join') }}"><span class="ico">{{ icon('heart') }}</span><b>I can donate</b><span>Become a donor</span></a>
+  {% endif %}
+</div>
+
+<div class="stat-grid">
+  <div class="stat"><span class="ico amber">{{ icon('clock') }}</span><div><b>{{ open_count }}</b><span>My open requests</span></div></div>
+  <div class="stat"><span class="ico blue">{{ icon('users') }}</span><div><b>{{ offers }}</b><span>Donor offers</span></div></div>
+  {% if p %}
+  <div class="stat"><span class="ico">{{ icon('droplet') }}</span><div><b>{{ p.blood_group }}</b><span>My blood group</span></div></div>
+  <div class="stat"><span class="ico green">{{ icon('heart') }}</span><div><b>{{ stats.n }}</b><span>Donations made</span></div></div>
+  {% endif %}
+</div>
+
+{% if p %}
+  {% if ok %}<div class="callout ok" style="margin-bottom:1.2rem">{{ icon('check-circle') }}<div><strong>You can donate now.</strong> People looking for {{ p.blood_group }} donors in {{ p.city }} can see you.</div></div>
+  {% else %}<div class="callout warn" style="margin-bottom:1.2rem">{{ icon('clock') }}<div><strong>You cannot donate right now.</strong> {{ reason }}</div></div>{% endif %}
+  <form method="post" action="{{ url_for('donor.toggle_availability') }}" style="margin-bottom:1.4rem">{{ csrf() }}
+    <button class="btn block {{ 'success' if p.availability else '' }}">{{ icon('check-circle') if p.availability else icon('ban') }} {{ 'Available to donate (tap to hide)' if p.availability else 'Not available (tap to show)' }}</button></form>
+{% else %}
+  <div class="callout info" style="margin-bottom:1.4rem">{{ icon('heart') }}<div><strong>Want to help others too?</strong> Add your blood group and you can donate to people in need. <a href="{{ url_for('donor.join') }}">Become a donor</a></div></div>
+{% endif %}
+
+<div class="card-head"><h2>My requests</h2><a class="btn small" href="{{ url_for('requester.dashboard') }}">View all</a></div>
+{% if reqs %}
+<div class="req-list" style="margin-bottom:1.6rem">{% for r in reqs %}
+  <article class="req {{ r.urgency|lower if r.urgency != 'Normal' and r.status in ('Pending','In Progress') }}">
+    {{ blood(r.blood_group, 'lg') }}
+    <div class="body"><div class="title">{{ r.patient_name }} · {{ r.units_required }} unit{{ 's' if r.units_required > 1 }}</div>
+      <div class="meta"><span>{{ icon('building') }} {{ r.hospital_name }}</span><span>{{ icon('users') }} {{ r.offers }} offer{{ 's' if r.offers != 1 }}</span></div></div>
+    <div class="side">{{ status_tag(r.status) }}<a class="btn small" href="{{ url_for('requester.detail', rid=r.request_id) }}">View</a></div>
+  </article>{% endfor %}</div>
+{% else %}
+<div class="card" style="margin-bottom:1.6rem">{% call empty('droplet', 'No requests yet', 'Need blood for a patient? Post a request and donors nearby are alerted.') %}<a class="btn primary" href="{{ url_for('requester.new_request') }}">Post a request</a>{% endcall %}</div>
+{% endif %}
+
+{% if p %}
+<div class="card-head"><h2>Requests you can help with</h2><a class="btn small" href="{{ url_for('donor.requests') }}">View all</a></div>
+{% if requests %}<div class="req-list">{% for r in requests %}{% include "donor/_request_card.html" %}{% endfor %}</div>
+{% else %}<div class="card">{% call empty('check-circle', 'No open requests match your blood group', 'New requests will show up here.') %}{% endcall %}</div>{% endif %}
+{% endif %}
+{% endblock %}

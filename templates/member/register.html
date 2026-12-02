@@ -1,0 +1,45 @@
+{% extends "auth_base.html" %}
+{% from "_macros.html" import icon, password, group_select, csrf %}
+{% set role_label = "Create account" %}{% set role_icon = "user" %}
+{% block title %}Create your account{% endblock %}
+{% block box_class %}wide{% endblock %}
+{% block pitch_title %}One account. Ask for blood, or give it.{% endblock %}
+{% block pitch_points %}
+<li>{{ icon('check-circle') }}<span>Free and takes about two minutes</span></li>
+<li>{{ icon('check-circle') }}<span>Request blood for a patient any time</span></li>
+<li>{{ icon('check-circle') }}<span>Tick &ldquo;I want to donate&rdquo; to help others too</span></li>
+{% endblock %}
+{% block form %}
+<h1>Create your account</h1>
+<p class="sub">Use one account to request blood and to donate.</p>
+<form method="post" data-validate novalidate>
+  {{ csrf() }}
+  <div class="form-section">Your details</div>
+  <div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" value="{{ f.full_name }}" required minlength="2" maxlength="100" autocomplete="name"></div>
+  <div class="grid-2">
+    <div class="field"><label for="email">Email address</label><input id="email" type="email" name="email" value="{{ f.email }}" required autocomplete="email"></div>
+    <div class="field"><label for="phone">Mobile number</label><input id="phone" name="phone" value="{{ f.phone }}" required pattern="[6-9][0-9]{9}" inputmode="numeric" maxlength="10" autocomplete="tel"></div>
+    <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ f.city }}" required maxlength="100"></div>
+    <div class="field"><label for="area">Area <span class="muted">(optional)</span></label><input id="area" name="area" value="{{ f.area }}" maxlength="100"></div>
+  </div>
+
+  <label class="check donor-toggle"><input type="checkbox" name="donor_opt" value="1" data-reveal="donor-fields" {{ 'checked' if be_donor }}> <span><strong>I also want to donate blood</strong><br><span class="muted small">Healthy adults aged 18 to 65. You can also add this later.</span></span></label>
+  <div id="donor-fields" hidden>
+    <div class="grid-3">
+      <div class="field"><label for="age">Age</label><input id="age" type="number" name="age" value="{{ f.age }}" min="18" max="65" data-req></div>
+      <div class="field"><span class="lbl">Gender</span><select name="gender" data-req aria-label="Gender"><option value="">Select</option>{% for g in ['Male','Female','Other'] %}<option {{ 'selected' if f.gender == g }}>{{ g }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="blood_group">Blood group</label><select id="blood_group" name="blood_group" data-req><option value="">Select</option>{% for g in groups %}<option value="{{ g }}" {{ 'selected' if f.blood_group == g }}>{{ g }}</option>{% endfor %}</select></div>
+    </div>
+    <label class="check"><input type="checkbox" name="consent" data-req> I agree that my name, area and phone number can be shown to people who need blood when I offer to help or search for donors.</label>
+  </div>
+
+  <div class="form-section">Set a password</div>
+  <div class="grid-2">
+    {{ password('password', 'Password', hint='At least 8 characters with letters and numbers') }}
+    {{ password('confirm', 'Confirm password') }}
+  </div>
+  <label class="check"><input type="checkbox" name="terms" required> I will only post genuine requests and understand that donors must be verified by a hospital.</label>
+  <button class="btn primary block">Create account</button>
+</form>
+<div class="auth-foot"><span>Already registered? <a href="{{ url_for('public.choose_login') }}">Log in</a></span><a href="{{ url_for('hospital.register') }}">Hospital / blood bank? Register</a></div>
+{% endblock %}

@@ -1,6 +1,6 @@
 {% extends "auth_base.html" %}
 {% from "_macros.html" import icon, csrf %}
-{% set role_label = {'donor':'Donor','requester':'Patient / family','hospital':'Hospital or blood bank'}[role] %}{% set role_icon = "mail" %}
+{% set role_label = {'member':'Member','hospital':'Hospital or blood bank'}[role] %}{% set role_icon = "mail" %}
 {% block title %}Verify your email{% endblock %}
 {% block pitch_title %}One last step.{% endblock %}
 {% block pitch_points %}
@@ -16,5 +16,5 @@
   <button class="btn primary block">Verify and continue</button>
 </form>
 <form method="post" action="{{ url_for('verify.resend') }}" style="margin-top:1rem">{{ csrf() }}<button class="btn block">Resend code</button></form>
-<div class="auth-foot"><a href="{{ url_for(role ~ '.register') }}">&larr; Wrong email? Start again</a></div>
+<div class="auth-foot"><a href="{{ url_for('hospital.register' if role == 'hospital' else 'public.choose_register') }}">&larr; Wrong email? Start again</a></div>
 {% endblock %}

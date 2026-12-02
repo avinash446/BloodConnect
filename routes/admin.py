@@ -22,8 +22,8 @@ def login():
 def dashboard():
     count = lambda sql: query(sql, one=True)["n"]
     stats = {
-        "donors": count("SELECT COUNT(*) AS n FROM users WHERE role='donor'"),
-        "requesters": count("SELECT COUNT(*) AS n FROM users WHERE role='requester'"),
+        "donors": count("SELECT COUNT(*) AS n FROM donor_profiles"),
+        "requesters": count("SELECT COUNT(*) AS n FROM users WHERE role IN ('donor','requester')"),
         "hospitals": count("SELECT COUNT(*) AS n FROM users WHERE role='hospital' AND status='active'"),
         "pending": count("SELECT COUNT(*) AS n FROM users WHERE role='hospital' AND status='pending'"),
         "requests": count("SELECT COUNT(*) AS n FROM blood_requests"),

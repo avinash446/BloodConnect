@@ -3,6 +3,8 @@
 Flask + MySQL + HTML/CSS/JS. A role-based web application where donors, patients/families,
 hospitals/blood banks and administrators each get their own registration, login and dashboard.
 
+> **Update:** donor and patient/family are now ONE account (`/register`, `/login`). Every member can request blood and donate; non-donors can tap "Become a donor" any time.
+
 ## User roles
 | Role | Register | Login | What they can do |
 |---|---|---|---|

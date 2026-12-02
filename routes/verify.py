@@ -54,7 +54,7 @@ def begin_verification(role, f, password_hash, extra=None):
         flash("We could not send the verification e-mail. Please check the address and try again.", "error")
         return None
     session["verify_email"] = email
-    session["verify_role"] = role
+    session["verify_role"] = "hospital" if role == "hospital" else "member"
     flash(f"We sent a 6-digit code to {_mask(email)}. Enter it below to finish registering.", "info")
     return redirect(url_for("verify.verify"))
 
@@ -87,7 +87,8 @@ def _pending_row():
 @bp.route("/verify", methods=["GET", "POST"])
 def verify():
     row = _pending_row()
-    role = session.get("verify_role", "donor")
+    role = session.get("verify_role", "member")
+    register_ep = "hospital.register" if role == "hospital" else "public.choose_register"
     if not row:
         flash("Your verification session expired. Please register again.", "error")
         return redirect(url_for("public.choose_register"))
@@ -97,11 +98,11 @@ def verify():
         if row["expires_at"] < datetime.now():
             query("DELETE FROM email_verifications WHERE email=%s", (email,), commit=True)
             flash("That code has expired. Please register again to get a new one.", "error")
-            return redirect(url_for(f"{role}.register"))
+            return redirect(url_for(register_ep))
         if row["attempts"] >= config.OTP_MAX_ATTEMPTS:
             query("DELETE FROM email_verifications WHERE email=%s", (email,), commit=True)
             flash("Too many wrong codes. Please register again.", "error")
-            return redirect(url_for(f"{role}.register"))
+            return redirect(url_for(register_ep))
         if not hmac.compare_digest(_hash(email, code), row["code_hash"]):
             query("UPDATE email_verifications SET attempts=attempts+1 WHERE email=%s", (email,), commit=True)
             flash("Wrong code. Check your inbox (and spam folder) and try again.", "error")
@@ -113,16 +114,13 @@ def verify():
         session.pop("verify_role", None)
         if not uid:
             flash("This email is already registered. Please log in.", "info")
-            return redirect(url_for(f"{p['role']}.login"))
+            return redirect(url_for("hospital.login" if p["role"] == "hospital" else "public.choose_login"))
         if p["role"] == "hospital":
             f = {**p["extra"], "email": p["email"]}
             return render_template("hospital/registered.html", f=f)
         start_session(query("SELECT * FROM users WHERE user_id=%s", (uid,), one=True))
-        if p["role"] == "donor":
-            flash("Email verified. Thank you for joining as a donor!", "success")
-            return redirect(url_for("donor.dashboard"))
-        flash("Email verified. You can now post a blood request.", "success")
-        return redirect(url_for("requester.dashboard"))
+        flash("Email verified. Welcome to BloodConnect!", "success")
+        return redirect(url_for("member.home"))
     return render_template("auth/verify.html", email=_mask(email), role=role)
 
 

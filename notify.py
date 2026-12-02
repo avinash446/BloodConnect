@@ -42,7 +42,7 @@ def notify_new_request(rid, r, base_url):
     donors = query(
         "SELECT u.user_id, u.full_name, u.email, u.city, d.last_donation FROM users u "
         "JOIN donor_profiles d ON d.user_id=u.user_id "
-        f"WHERE u.role='donor' AND u.status='active' AND d.availability=1 AND d.blood_group IN ({ph})", groups)
+        f"WHERE u.role IN ('donor','requester') AND u.status='active' AND d.availability=1 AND d.blood_group IN ({ph})", groups)
     donors = [x for x in donors if _near(x["city"], r["city"])
               and not (x["last_donation"] and eligible_on(x["last_donation"]) > date.today())]
     banks = query(

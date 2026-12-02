@@ -1,0 +1,20 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, group_select, csrf %}
+{% block title %}Become a donor{% endblock %}
+{% block heading %}Become a donor{% endblock %}
+{% block subheading %}<p class="sub">You can already request blood. Add these details to donate too.</p>{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px">
+  <form method="post" data-validate novalidate>
+    {{ csrf() }}
+    <div class="grid-3">
+      <div class="field"><label for="age">Age</label><input id="age" type="number" name="age" value="{{ f.age }}" min="18" max="65" required></div>
+      <div class="field"><label for="gender">Gender</label><select id="gender" name="gender" required><option value="">Select</option>{% for g in ['Male','Female','Other'] %}<option {{ 'selected' if f.gender == g }}>{{ g }}</option>{% endfor %}</select></div>
+      {{ group_select('blood_group', f.blood_group) }}
+    </div>
+    <div class="field"><label for="area">Area <span class="muted">(optional)</span></label><input id="area" name="area" value="{{ f.area }}" maxlength="100"></div>
+    <label class="check"><input type="checkbox" name="consent" required> I agree that my name, area and phone number can be shown to people who need blood when I offer to help or search for donors.</label>
+    <button class="btn primary block">{{ icon('heart') }} Become a donor</button>
+  </form>
+</div>
+{% endblock %}

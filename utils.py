@@ -13,9 +13,12 @@ from database import query
 PHONE_RE = re.compile(r"^[6-9]\d{9}$")           # 10-digit Indian mobile number
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+# "donor" and "requester" are ONE kind of account (a member): every member can request blood AND donate.
+MEMBER_ROLES = ("donor", "requester")
+
 ROLE_HOME = {
-    "donor": "donor.dashboard",
-    "requester": "requester.dashboard",
+    "donor": "member.home",
+    "requester": "member.home",
     "hospital": "hospital.dashboard",
     "admin": "admin.dashboard",
 }
@@ -71,7 +74,8 @@ def login_required(*roles):
             if not session.get("user_id"):
                 flash("Please log in to continue.", "info")
                 login_ep = f"{roles[0]}.login" if len(roles) == 1 else "public.choose_login"
-                return redirect(url_for(login_ep))
+                nxt = request.full_path.rstrip("?") if request.method == "GET" else None
+                return redirect(url_for(login_ep, next=nxt) if nxt else url_for(login_ep))
             if roles and session.get("role") not in roles:
                 abort(403)
             user = current_user()
@@ -82,6 +86,23 @@ def login_required(*roles):
             return f(*a, **kw)
         return wrapper
     return deco
+
+
+def donor_profile_of(uid):
+    return query("SELECT * FROM donor_profiles WHERE user_id=%s", (uid,), one=True)
+
+
+def donor_required(f):
+    """Members only, and they must have a donor profile. Others are sent to the 'become a donor' page."""
+    base = login_required(*MEMBER_ROLES)
+
+    @wraps(f)
+    def wrapper(*a, **kw):
+        if session.get("user_id") and session.get("role") in MEMBER_ROLES and not donor_profile_of(session["user_id"]):
+            flash("Add your donor details to start donating. It takes a minute.", "info")
+            return redirect(url_for("donor.join"))
+        return f(*a, **kw)
+    return base(wrapper)
 
 
 def start_session(user):

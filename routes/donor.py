@@ -8,7 +8,7 @@ from database import query, create_user, transaction
 from routes._auth import role_login
 from routes.verify import begin_verification
 from werkzeug.security import generate_password_hash
-from utils import (login_required, form, validate_account, validate_password, flash_all,
+from utils import (MEMBER_ROLES, donor_required, login_required, form, validate_account, validate_password, flash_all,
                    start_session, can_donate_to, donor_can_donate, eligible_on, compatible_donor_groups)
 
 bp = Blueprint("donor", __name__, url_prefix="/donor")
@@ -22,16 +22,24 @@ def _profile(uid):
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
-    return role_login("donor", "donor/login.html")
+    return redirect(url_for("public.choose_login"))
 
 
 @bp.route("/register", methods=["GET", "POST"])
 def register():
-    fields = ("full_name", "email", "phone", "city", "area", "age", "gender", "blood_group", "password", "confirm")
-    f = form(*fields)
+    return redirect(url_for("public.choose_register"))
+
+
+@bp.route("/join", methods=["GET", "POST"])
+@login_required(*MEMBER_ROLES)
+def join():
+    """A member who registered only to request blood can become a donor any time."""
+    uid = session["user_id"]
+    if query("SELECT 1 FROM donor_profiles WHERE user_id=%s", (uid,), one=True):
+        return redirect(url_for("donor.requests"))
+    f = form("age", "gender", "blood_group", "area")
     if request.method == "POST":
-        errors = validate_account(f)
-        errors += validate_password(request.form.get("password", ""), request.form.get("confirm", ""))
+        errors = []
         if not f["age"].isdigit() or not config.MIN_DONOR_AGE <= int(f["age"]) <= config.MAX_DONOR_AGE:
             errors.append(f"Donor age must be between {config.MIN_DONOR_AGE} and {config.MAX_DONOR_AGE}.")
         if f["blood_group"] not in config.BLOOD_GROUPS:
@@ -42,16 +50,14 @@ def register():
             errors.append("Consent to share your contact details with people in need is required.")
         if errors:
             flash_all(errors)
-            f["password"] = f["confirm"] = ""
-            return render_template("donor/register.html", f=f)
-        # account is created only after the e-mail code is verified (routes/verify.py)
-        resp = begin_verification("donor", f, generate_password_hash(request.form["password"]),
-                                  {k: f[k] for k in ("age", "gender", "blood_group", "area")})
-        if resp:
-            return resp
-        f["password"] = f["confirm"] = ""
-        return render_template("donor/register.html", f=f)
-    return render_template("donor/register.html", f=f)
+        else:
+            query("INSERT INTO donor_profiles (user_id, age, gender, blood_group, area, availability) VALUES (%s,%s,%s,%s,%s,1)",
+                  (uid, int(f["age"]), f["gender"], f["blood_group"], f["area"] or None), commit=True)
+            query("UPDATE users SET role='donor' WHERE user_id=%s", (uid,), commit=True)
+            session["role"] = "donor"
+            flash("You are now a donor too. Thank you!", "success")
+            return redirect(url_for("donor.requests"))
+    return render_template("donor/join.html", f=f)
 
 
 def _matching_requests(p, limit=None):
@@ -70,7 +76,7 @@ def _matching_requests(p, limit=None):
 
 
 @bp.route("/dashboard")
-@login_required("donor")
+@donor_required
 def dashboard():
     p = _profile(session["user_id"])
     ok, reason = donor_can_donate(p)
@@ -83,7 +89,7 @@ def dashboard():
 
 
 @bp.route("/requests")
-@login_required("donor")
+@donor_required
 def requests():
     p = _profile(session["user_id"])
     ok, reason = donor_can_donate(p)
@@ -91,7 +97,7 @@ def requests():
 
 
 @bp.route("/respond/<int:rid>", methods=["POST"])
-@login_required("donor")
+@donor_required
 def respond(rid):
     p = _profile(session["user_id"])
     ok, reason = donor_can_donate(p)
@@ -119,7 +125,7 @@ def respond(rid):
 
 
 @bp.route("/withdraw/<int:rid>", methods=["POST"])
-@login_required("donor")
+@donor_required
 def withdraw(rid):
     query("DELETE FROM request_responses WHERE request_id=%s AND donor_id=%s", (rid, session["user_id"]), commit=True)
     flash("Your offer was withdrawn.", "success")
@@ -127,18 +133,18 @@ def withdraw(rid):
 
 
 @bp.route("/availability", methods=["POST"])
-@login_required("donor")
+@donor_required
 def toggle_availability():
     p = _profile(session["user_id"])
     new = 0 if p["availability"] else 1
     query("UPDATE donor_profiles SET availability=%s WHERE user_id=%s", (new, p["user_id"]), commit=True)
     flash("You are now visible to people searching for donors." if new else
           "You are now hidden from donor searches.", "success")
-    return redirect(request.referrer or url_for("donor.dashboard"))
+    return redirect(request.referrer or url_for("member.home"))
 
 
 @bp.route("/history")
-@login_required("donor")
+@donor_required
 def history():
     uid = session["user_id"]
     donations = query("SELECT d.*, h.org_name FROM donations d LEFT JOIN hospital_profiles h "
@@ -150,7 +156,7 @@ def history():
 
 
 @bp.route("/profile", methods=["GET", "POST"])
-@login_required("donor")
+@donor_required
 def profile():
     p = _profile(session["user_id"])
     if request.method == "POST":

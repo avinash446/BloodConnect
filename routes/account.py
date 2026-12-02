@@ -14,7 +14,7 @@ from utils import login_required, validate_password, flash_all, ROLE_HOME, EMAIL
 
 bp = Blueprint("account", __name__)
 
-LOGIN_EP = {"donor": "donor.login", "requester": "requester.login", "hospital": "hospital.login", "admin": "admin.login"}
+LOGIN_EP = {"donor": "public.choose_login", "requester": "public.choose_login", "hospital": "hospital.login", "admin": "admin.login"}
 
 
 @bp.route("/account/change-password", methods=["GET", "POST"])

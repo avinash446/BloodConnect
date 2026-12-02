@@ -9,7 +9,7 @@ from routes._auth import role_login
 from routes.verify import begin_verification
 from notify import notify_new_request
 from werkzeug.security import generate_password_hash
-from utils import (login_required, form, validate_account, validate_password, flash_all,
+from utils import (MEMBER_ROLES, login_required, form, validate_account, validate_password, flash_all,
                    start_session, PHONE_RE)
 
 bp = Blueprint("requester", __name__, url_prefix="/requester")
@@ -17,29 +17,16 @@ bp = Blueprint("requester", __name__, url_prefix="/requester")
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
-    return role_login("requester", "requester/login.html")
+    return redirect(url_for("public.choose_login"))
 
 
 @bp.route("/register", methods=["GET", "POST"])
 def register():
-    f = form("full_name", "email", "phone", "city")
-    if request.method == "POST":
-        errors = validate_account(f)
-        errors += validate_password(request.form.get("password", ""), request.form.get("confirm", ""))
-        if not request.form.get("terms"):
-            errors.append("Please accept the terms to continue.")
-        if errors:
-            flash_all(errors)
-            return render_template("requester/register.html", f=f)
-        resp = begin_verification("requester", f, generate_password_hash(request.form["password"]))
-        if resp:
-            return resp
-        return render_template("requester/register.html", f=f)
-    return render_template("requester/register.html", f=f)
+    return redirect(url_for("public.choose_register"))
 
 
 @bp.route("/dashboard")
-@login_required("requester")
+@login_required(*MEMBER_ROLES)
 def dashboard():
     uid = session["user_id"]
     reqs = query("SELECT r.*, (SELECT COUNT(*) FROM request_responses x WHERE x.request_id=r.request_id) AS offers "
@@ -54,7 +41,7 @@ def dashboard():
 
 
 @bp.route("/new", methods=["GET", "POST"])
-@login_required("requester")
+@login_required(*MEMBER_ROLES)
 def new_request():
     me = query("SELECT * FROM users WHERE user_id=%s", (session["user_id"],), one=True)
     f = form("patient_name", "blood_group", "units_required", "hospital_name", "city",
@@ -107,7 +94,7 @@ def _own_request(rid):
 
 
 @bp.route("/request/<int:rid>")
-@login_required("requester")
+@login_required(*MEMBER_ROLES)
 def detail(rid):
     r = _own_request(rid)
     offers = query("SELECT x.message, x.created_at, u.full_name, u.phone, u.city, d.blood_group, d.area "
@@ -118,7 +105,7 @@ def detail(rid):
 
 
 @bp.route("/request/<int:rid>/status", methods=["POST"])
-@login_required("requester")
+@login_required(*MEMBER_ROLES)
 def set_status(rid):
     _own_request(rid)
     s = request.form.get("status")
@@ -131,7 +118,7 @@ def set_status(rid):
 
 
 @bp.route("/profile", methods=["GET", "POST"])
-@login_required("requester")
+@login_required(*MEMBER_ROLES)
 def profile():
     me = query("SELECT * FROM users WHERE user_id=%s", (session["user_id"],), one=True)
     if request.method == "POST":

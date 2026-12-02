@@ -40,7 +40,8 @@ def create_app():
     from routes.verify import bp as verify_bp
     from routes.notifications import bp as notif_bp
     from routes.account import bp as account_bp
-    for bp in (public_bp, donor_bp, requester_bp, hospital_bp, admin_bp, verify_bp, notif_bp, account_bp):
+    from routes.member import bp as member_bp
+    for bp in (public_bp, donor_bp, requester_bp, hospital_bp, admin_bp, verify_bp, notif_bp, account_bp, member_bp):
         app.register_blueprint(bp)
 
     @app.route("/health")
@@ -71,6 +72,7 @@ def create_app():
     @app.context_processor
     def inject():
         pending = unread = 0
+        is_donor = False
         if session.get("role") == "admin":
             from database import query
             pending = query("SELECT COUNT(*) AS n FROM users WHERE status='pending'", one=True)["n"]
@@ -78,8 +80,10 @@ def create_app():
             from database import query
             unread = query("SELECT COUNT(*) AS n FROM notifications WHERE user_id=%s AND is_read=0",
                            (session["user_id"],), one=True)["n"]
+            if session.get("role") in ("donor", "requester"):
+                is_donor = bool(query("SELECT 1 FROM donor_profiles WHERE user_id=%s", (session["user_id"],), one=True))
         return dict(
-            pending_count=pending, unread_count=unread,
+            pending_count=pending, unread_count=unread, is_donor=is_donor,
             csrf_token=csrf_token, app_name=config.APP_NAME, groups=config.BLOOD_GROUPS,
             role=session.get("role"), user_name=session.get("name"),
             role_home=ROLE_HOME.get(session.get("role"), "public.index"),

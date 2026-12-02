@@ -17,6 +17,9 @@
     <button class="btn primary">Save changes</button>
   </form>
 </div>
+<div>
+{% if not is_donor %}<div class="card" style="margin-bottom:1.2rem"><h3>Want to donate too?</h3><p class="muted small">Add your blood group and help people in need.</p><a class="btn primary block" href="{{ url_for('donor.join') }}">Become a donor</a></div>{% endif %}
 {% include "_password_card.html" %}
+</div>
 </div>
 {% endblock %}
