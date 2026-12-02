@@ -9,16 +9,32 @@
   // Mobile navigation
   const nt = document.querySelector("[data-nav-toggle]");
   if (nt) nt.addEventListener("click", () => document.getElementById("main-nav").classList.toggle("open"));
-  // "More" / menu buttons (top bar button and bottom tab bar button both open the side menu)
-  $$("[data-menu]").forEach(mb => mb.addEventListener("click", e => {
-    e.preventDefault(); e.stopPropagation(); document.body.classList.toggle("menu-open");
-  }));
-  document.addEventListener("click", e => {
-    if (document.body.classList.contains("menu-open") && !e.target.closest("#sidebar") && !e.target.closest("[data-menu]"))
-      document.body.classList.remove("menu-open");
+  // Dashboard drawer: one state for the top-left and bottom "More" controls.
+  const menuButtons = $$("[data-menu]");
+  const sidebar = document.getElementById("sidebar");
+  const closeMenu = () => {
+    document.body.classList.remove("menu-open");
+    menuButtons.forEach(b => b.setAttribute("aria-expanded", "false"));
+  };
+  const toggleMenu = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const opening = !document.body.classList.contains("menu-open");
+    document.body.classList.toggle("menu-open", opening);
+    menuButtons.forEach(b => b.setAttribute("aria-expanded", String(opening)));
+  };
+  menuButtons.forEach(b => {
+    b.setAttribute("aria-controls", "sidebar");
+    b.setAttribute("aria-expanded", "false");
+    b.addEventListener("click", toggleMenu);
   });
-  // links inside the open menu: close it (page changes anyway)
-  $$("#sidebar a").forEach(a => a.addEventListener("click", () => document.body.classList.remove("menu-open")));
+  document.addEventListener("click", e => {
+    if (document.body.classList.contains("menu-open") &&
+        sidebar && !sidebar.contains(e.target) && !e.target.closest("[data-menu]")) closeMenu();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+  // Selecting a drawer destination closes it before the next page loads.
+  $$("#sidebar a").forEach(a => a.addEventListener("click", closeMenu));
 
   // Reveal extra fields when a checkbox is ticked (register: "I also want to donate")
   $$("[data-reveal]").forEach(cb => {

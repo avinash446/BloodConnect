@@ -1,7 +1,7 @@
 // BloodConnect service worker.
 // Only static files (css/js/icons) are cached. Dynamic pages (logins, dashboards, forms with CSRF)
 // are NEVER cached, so nobody sees stale or someone else's data. Offline -> friendly offline page.
-const VERSION = "bc-v2";
+const VERSION = "bc-v3";
 const STATIC = ["/static/css/style.css", "/static/js/app.js", "/static/icons/icon-192.png", "/offline"];
 
 self.addEventListener("install", e => {
