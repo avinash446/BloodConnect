@@ -21,16 +21,12 @@ def create_app():
     # hosting platforms put a proxy in front of the app; trust its https / host headers
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    # PWA: service worker must be served from "/" so it can control the whole site
+    # Old installs of the app registered a service worker; this one removes itself.
     @app.route("/sw.js")
     def service_worker():
         resp = send_from_directory(app.static_folder, "sw.js", mimetype="application/javascript")
         resp.headers["Cache-Control"] = "no-cache"
         return resp
-
-    @app.route("/offline")
-    def offline():
-        return render_template("public/offline.html")
 
     from routes.public import bp as public_bp
     from routes.donor import bp as donor_bp
@@ -53,7 +49,7 @@ def create_app():
     @app.before_request
     def db_guard():
         """Never accept registrations while the database is mis-configured or down."""
-        if request.endpoint in ("static", "service_worker", "offline", "health"):
+        if request.endpoint in ("static", "service_worker", "health"):
             return None
         import database
         if database.config_problem():

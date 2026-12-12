@@ -3,7 +3,7 @@
 {% block title %}Notifications{% endblock %}
 {% block heading %}Notifications{% endblock %}
 {% block subheading %}<p class="sub">Alerts about blood requests that match you.</p>{% endblock %}
-{% block content %}
+{% block page %}
 {% if items %}<div class="req-list">{% for n in items %}
   <article class="req {{ 'urgent' if not n.is_read }}">
     <div class="body"><div class="title">{{ n.title }}</div>

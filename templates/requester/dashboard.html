@@ -3,7 +3,7 @@
 {% block title %}My requests{% endblock %}
 {% block heading %}My requests{% endblock %}
 {% block actions %}<a class="btn primary" href="{{ url_for('requester.new_request') }}">{{ icon('plus') }} New request</a>{% endblock %}
-{% block content %}
+{% block page %}
 <div class="stat-grid">
   <div class="stat"><span class="ico">{{ icon('clipboard') }}</span><div><b>{{ stats.total }}</b><span>Total requests</span></div></div>
   <div class="stat"><span class="ico amber">{{ icon('clock') }}</span><div><b>{{ stats.open }}</b><span>Open</span></div></div>

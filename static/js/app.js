@@ -6,44 +6,14 @@
   $$("[data-dismiss]").forEach(b => b.addEventListener("click", () => b.closest(".flash").remove()));
   $$(".flash.success").forEach(f => setTimeout(() => f.remove(), 7000));
 
-  // In-app back navigation: never send the user outside the app/site.
-  $$('[data-back]').forEach(button => button.addEventListener('click', () => {
-    const fallback = button.dataset.backFallback || '/';
-    let sameSite = false;
-    try { sameSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (_) {}
-    if (sameSite && history.length > 1) history.back();
-    else location.href = fallback;
-  }));
-
-  // Mobile navigation
-  const nt = document.querySelector("[data-nav-toggle]");
-  if (nt) nt.addEventListener("click", () => document.getElementById("main-nav").classList.toggle("open"));
-  // Dashboard drawer: one state for the top-left and bottom "More" controls.
-  const menuButtons = $$("[data-menu]");
-  const sidebar = document.getElementById("sidebar");
-  const closeMenu = () => {
-    document.body.classList.remove("menu-open");
-    menuButtons.forEach(b => b.setAttribute("aria-expanded", "false"));
-  };
-  const toggleMenu = e => {
-    e.preventDefault();
-    e.stopPropagation();
-    const opening = !document.body.classList.contains("menu-open");
-    document.body.classList.toggle("menu-open", opening);
-    menuButtons.forEach(b => b.setAttribute("aria-expanded", String(opening)));
-  };
-  menuButtons.forEach(b => {
-    b.setAttribute("aria-controls", "sidebar");
-    b.setAttribute("aria-expanded", "false");
-    b.addEventListener("click", toggleMenu);
-  });
-  document.addEventListener("click", e => {
-    if (document.body.classList.contains("menu-open") &&
-        sidebar && !sidebar.contains(e.target) && !e.target.closest("[data-menu]")) closeMenu();
-  });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
-  // Selecting a drawer destination closes it before the next page loads.
-  $$("#sidebar a").forEach(a => a.addEventListener("click", closeMenu));
+  // Phone-width menu
+  const toggle = document.querySelector("[data-nav-toggle]");
+  const menu = document.getElementById("site-menu");
+  if (toggle && menu) {
+    const set = open => { menu.classList.toggle("open", open); toggle.setAttribute("aria-expanded", String(open)); };
+    toggle.addEventListener("click", () => set(!menu.classList.contains("open")));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") set(false); });
+  }
 
   // Reveal extra fields when a checkbox is ticked (register: "I also want to donate")
   $$("[data-reveal]").forEach(cb => {
@@ -100,7 +70,7 @@
     setTimeout(() => $$("button:not([type=button])", f).forEach(b => { if (!f.dataset.confirm) b.disabled = true; }), 0);
   }));
 
-  // App feel: thin loading bar while the next screen loads (server-rendered pages)
+  // Thin loading bar while the next page loads (server-rendered pages)
   const bar = document.getElementById("topload");
   const startBar = () => { if (bar) { bar.classList.remove("done"); bar.classList.add("run"); } };
   document.addEventListener("click", e => {

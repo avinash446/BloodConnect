@@ -11,7 +11,7 @@
 <form method="post" action="{{ url_for('requester.set_status', rid=r.request_id) }}">{{ csrf() }}<input type="hidden" name="status" value="Pending"><button class="btn">Re-open request</button></form>
 {% endif %}
 {% endblock %}
-{% block content %}
+{% block page %}
 <div class="cols">
   <div class="card">
     <div class="card-head"><div style="display:flex;gap:1rem;align-items:center">{{ blood(r.blood_group, 'lg') }}<div><h2 style="margin:0">{{ r.units_required }} unit{{ 's' if r.units_required > 1 }} of {{ r.blood_group }}</h2><span class="muted">for {{ r.patient_name }}</span></div></div>

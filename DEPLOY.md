@@ -1,11 +1,8 @@
 > **Render use madtha iddre `DEPLOY_RENDER.md` odi** (permanent database, admin auto-create, email verification).
 
-# BloodConnect – Website link + Mobile app
+# BloodConnect – Website link
 
-Project ge ee update aagide: **PWA** (phone alli "Install app") + hosting-ready (`wsgi.py`, gunicorn).
-Mobile app ge separate code bareyOdu beda – ide website ne phone app aagi install aagutte.
-
-## PART 1 – Website link (FREE, PythonAnywhere – MySQL support ide)
+## Website link (FREE, PythonAnywhere – MySQL support ide)
 Link hege irutte: `https://YOURNAME.pythonanywhere.com`  (https automatic)
 
 1. https://www.pythonanywhere.com → "Beginner" (free) account create madi. Username = link alli baruva hesaru.
@@ -48,15 +45,5 @@ Link hege irutte: `https://YOURNAME.pythonanywhere.com`  (https automatic)
 
 Note: free account 3 months-ge once "Run until 3 months from today" button click madbeku (site off aagbaradu andre).
 
-## PART 2 – Mobile app
-### Option A: Install from browser (PWA) – 0 effort
-Phone Chrome alli website link open madi → ⋮ menu → **Install app / Add to Home screen**.
-Home screen alli BloodConnect icon barutte, full-screen app thara open aagutte.
-(iPhone: Safari → Share → Add to Home Screen)
-
-### Option B: Real Android APK
-Website live aada mele: https://www.pwabuilder.com → nimma https link haaki → "Package for stores" → Android → APK download.
-Phone ge transfer madi install madbahudu. (Play Store ge haakbeku andre Google developer account $25 beku.)
-
 ## Local alli run madodu (hage ide)
-`python app.py` → http://127.0.0.1:5000   (PWA localhost alli kooda kelsa madutte)
+`python app.py` → http://127.0.0.1:5000

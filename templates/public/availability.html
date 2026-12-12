@@ -19,7 +19,7 @@
     <button class="btn dark">Filter</button>{% if city %}<a class="btn" href="{{ url_for('public.availability') }}">Clear</a>{% endif %}
   </form>
   {% if orgs %}
-  <div class="org-list app-only">
+  <div class="org-list only-mobile">
     {% for o in orgs %}
     <div class="org-card">
       <div class="org-top"><div><div class="cell-title">{{ o.org_name }}</div><div class="cell-sub">{{ o.org_type }} · {{ o.city }}</div></div>
@@ -29,7 +29,7 @@
       </div>
     </div>{% endfor %}
   </div>
-  <div class="table-wrap web-only"><table class="avail-table">
+  <div class="table-wrap only-desktop"><table class="avail-table">
     <thead><tr><th>Hospital / blood bank</th>{% for g in groups %}<th class="num">{{ g }}</th>{% endfor %}<th>Contact</th></tr></thead>
     <tbody>{% for o in orgs %}<tr>
       <td><div class="cell-title">{{ o.org_name }}</div><div class="cell-sub">{{ o.org_type }} · {{ o.city }}</div></td>

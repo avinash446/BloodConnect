@@ -10,7 +10,7 @@
       <h2>{% block pitch_title %}{% endblock %}</h2>
       <ul>{% block pitch_points %}{% endblock %}</ul>
     </div>
-    <small style="position:relative;z-index:1;color:#c9a9b1"><a href="{{ url_for('public.index') }}" style="color:#e9d6db">&larr; Back to home</a></small>
+    <small style="position:relative;z-index:1;color:#c9a9b1"><a href="{{ url_for('public.index') }}" style="color:#e9d6db">Back to home</a></small>
   </aside>
   <section class="auth-main"><div class="auth-box {% block box_class %}{% endblock %}">
     {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}

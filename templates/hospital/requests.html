@@ -3,7 +3,7 @@
 {% block title %}Open requests{% endblock %}
 {% block heading %}Open requests{% endblock %}
 {% block subheading %}<p class="sub">Fulfil a request from your stock and the units are deducted automatically.</p>{% endblock %}
-{% block content %}
+{% block page %}
 <form class="filters" method="get">
   <div class="field"><label for="bg">Blood group</label><select id="bg" name="blood_group"><option value="">All</option>{% for g in groups %}<option {{ 'selected' if bg == g }}>{{ g }}</option>{% endfor %}</select></div>
   <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ city }}"></div>

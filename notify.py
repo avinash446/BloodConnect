@@ -1,6 +1,6 @@
 """When a blood request is posted: tell every matching donor and every hospital / blood bank in that city.
 
-* In-app notification (bell in the sidebar) -> always, no e-mail needed.
+* In-app notification (bell in the header) -> always, no e-mail needed.
 * E-mail                                    -> if an email provider is configured; runs in a background thread.
 """
 import threading

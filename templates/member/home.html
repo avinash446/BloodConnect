@@ -3,7 +3,7 @@
 {% block title %}Home{% endblock %}
 {% block heading %}Hello, {{ user_name.split()[0] }}{% endblock %}
 {% block subheading %}<p class="sub">{{ 'Donor and requester account' if p else 'Requester account' }}</p>{% endblock %}
-{% block content %}
+{% block page %}
 <div class="quick">
   <a class="quick-card need" href="{{ url_for('requester.new_request') }}"><span class="ico">{{ icon('droplet') }}</span><b>I need blood</b><span>Post a request</span></a>
   {% if p %}

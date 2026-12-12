@@ -1,55 +1,11 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, csrf, mark, flashes %}
-{# Dashboard shell: sidebar navigation depends on the logged-in role #}
-{% set NAV = {
- 'member': [('member.home','Home','home'),('requester.dashboard','My requests','clipboard'),('donor.requests','Donate','droplet'),('public.find_donors','Find donors','search'),('requester.new_request','New request','plus'),('donor.history','My donations','activity'),('member.profile','My profile','user')],
- 'hospital': [('hospital.dashboard','Blood stock','layers'),('hospital.requests','Open requests','droplet'),('hospital.donations','Donations','heart'),('public.find_donors','Find donors','search'),('hospital.profile','Organisation','building')],
- 'admin': [('admin.dashboard','Overview','gauge'),('admin.users','Users','users'),('admin.admins','Admins','shield'),('admin.requests','All requests','clipboard')],
-} %}
-{% set SHORT = {'Dashboard':'Home','Requests for me':'Requests','My donations':'Donations','My profile':'Profile','My requests':'Requests','New request':'New','Find donors':'Donors','Blood stock':'Stock','Open requests':'Requests','Organisation':'Profile','Overview':'Overview','All requests':'Requests','Donate':'Donate'} %}
-{% set nav_key = 'member' if role in ('donor','requester') else role %}
-{% set ROLE_NAMES = {'member':'Member','donor':'Member','requester':'Member','hospital':'Hospital / blood bank','admin':'Administrator'} %}
-{% block shell %}
-<div class="shell">
-  <aside class="sidebar" id="sidebar">
-    <a class="brand" href="{{ url_for('public.index') }}">{{ mark() }}<span>Blood<b>Connect</b></span></a>
-    <div class="side-role">{{ ROLE_NAMES[role] }} portal</div>
-    <nav aria-label="Main">
-      {% for ep, label, ic in NAV[nav_key] %}
-      <a href="{{ url_for(ep) }}" class="{{ 'active' if request.endpoint == ep }}">{{ icon(ic) }} {{ label }}
-        {% if ep == 'admin.users' and pending_count %}<span class="badge">{{ pending_count }}</span>{% endif %}</a>
-      {% endfor %}
-      {% if role == 'donor' %}<a href="{{ url_for('donor.profile') }}" class="{{ 'active' if request.endpoint == 'donor.profile' }}">{{ icon('user') }} My profile</a>{% endif %}
-      {% if role != 'admin' %}<a href="{{ url_for('notifications.index') }}" class="{{ 'active' if request.endpoint == 'notifications.index' }}">{{ icon('bell') }} Notifications
-        {% if unread_count %}<span class="badge">{{ unread_count }}</span>{% endif %}</a>{% endif %}
-      <a href="{{ url_for('public.availability') }}">{{ icon('droplet') }} Public availability</a>
-    </nav>
-    <div class="bottom">
-      <div class="userchip" style="margin-bottom:.8rem;color:#fff"><span class="avatar">{{ user_name[:1]|upper }}</span><span>{{ user_name }}</span></div>
-      <a class="btn small" style="margin-bottom:.5rem" href="{{ url_for('account.change_password') }}">{{ icon('lock') }} Change password</a>
-      <form method="post" action="{{ url_for('public.logout') }}">{{ csrf() }}<button class="btn small">{{ icon('logout') }} Log out</button></form>
-    </div>
-  </aside>
-  <div class="content">
-    <div class="topbar">
-      <button type="button" class="global-back app-back" data-back data-back-fallback="{{ url_for(role_home) }}" aria-label="Go back">{{ icon('arrow-left') }}</button>
-      <button class="menu-btn" data-menu aria-label="Open menu">{{ icon('menu') }}</button>
-      <div><h1>{% block heading %}{% endblock %}</h1>{% block subheading %}{% endblock %}</div>
-      <form method="post" action="{{ url_for('public.logout') }}" class="top-logout">{{ csrf() }}<button type="submit" aria-label="Log out">{{ icon('logout') }}</button></form>
-      <div class="actions">
-        {% if role == 'donor' %}<a class="btn small profile-shortcut" href="{{ url_for('donor.profile') }}">{{ icon('user') }} My profile</a>{% endif %}
-        {% block actions %}{% endblock %}
-      </div>
-    </div>
-    {{ flashes() }}
-    {% block content %}{% endblock %}
-  </div>
-  <nav class="tabbar" aria-label="Quick navigation">
-    {% for ep, label, ic in NAV[nav_key][:4] %}
-    <a href="{{ url_for(ep) }}" class="{{ 'active' if request.endpoint == ep }}">{{ icon(ic) }}<span>{{ SHORT.get(label, label) }}</span>
-      {% if ep == 'admin.users' and pending_count %}<i class="dot"></i>{% endif %}</a>
-    {% endfor %}
-    <button type="button" data-menu aria-label="More">{{ icon('menu') }}<span>More</span>{% if unread_count %}<i class="dot"></i>{% endif %}</button>
-  </nav>
-</div>
+{# Logged-in pages: page title + actions, then the content. Navigation lives in base.html. #}
+{% block content %}
+<div class="page-head"><div class="container page-title">
+  <div><h1>{% block heading %}{% endblock %}</h1>{% block subheading %}{% endblock %}</div>
+  <div class="actions">{% block actions %}{% endblock %}</div>
+</div></div>
+<div class="page-body"><div class="container">
+  {% block page %}{% endblock %}
+</div></div>
 {% endblock %}

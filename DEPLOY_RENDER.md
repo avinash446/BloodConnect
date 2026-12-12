@@ -46,7 +46,7 @@ Admin password marthe ba? Login page alli **Forgot password?** (email code) use 
 Admin app olage password change madidre, restart aadaga adu overwrite aagalla (`ADMIN_PASSWORD` nu change madidaga matra reset aagutte).
 
 ## Innu admins add madodu
-Admin login -> sidebar **Admins** -> name, email, phone, city, password haaki **Add administrator**. Main admin (`ADMIN_EMAIL`) mattu nimmanne neevu remove madlaagalla; kanisha ondu admin irbeku.
+Admin login -> top menu **Admins** -> name, email, phone, city, password haaki **Add administrator**. Main admin (`ADMIN_EMAIL`) mattu nimmanne neevu remove madlaagalla; kanisha ondu admin irbeku.
 
 ## Admin login: `https://<your-site>.onrender.com/admin/login`
 

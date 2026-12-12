@@ -2,10 +2,3 @@ __pycache__/
 *.pyc
 *.db
 .env
-
-# Android build output
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
-*.apk

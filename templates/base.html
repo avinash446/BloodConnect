@@ -3,66 +3,57 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#b3122f">
-<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/icon-192.png') }}">
-<link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="BloodConnect">
 <title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,750&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-<script>if(/BloodConnectApp/.test(navigator.userAgent)||matchMedia("(display-mode: standalone)").matches)document.documentElement.classList.add("in-app");</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=web1">
 </head>
 <body>
 <div id="topload" aria-hidden="true"></div>
 {% block shell %}
+{# One header for the whole website. Links change with the logged-in role. #}
+{% set logged_in = session.user_id %}
+{% set NAV = {
+ 'guest': [('public.index','Home'),('public.availability','Blood availability'),('public.find_donors','Find donors'),('hospital.login','Hospital login')],
+ 'member': [('member.home','Home'),('requester.new_request','Request blood'),('requester.dashboard','My requests'),('donor.requests','Donate blood'),('donor.history','My donations'),('public.find_donors','Find donors'),('public.availability','Blood availability')],
+ 'hospital': [('hospital.dashboard','Blood stock'),('hospital.requests','Open requests'),('hospital.donations','Donations'),('public.find_donors','Find donors'),('public.availability','Blood availability')],
+ 'admin': [('admin.dashboard','Overview'),('admin.users','Users'),('admin.admins','Admins'),('admin.requests','All requests'),('public.availability','Blood availability')],
+} %}
+{% set nav_key = 'guest' if not logged_in else ('member' if role in ('donor','requester') else role) %}
 <div class="public-wrap">
-<header class="site-header"><div class="container">
-  <button type="button" class="global-back" data-back data-back-fallback="{{ url_for('public.index') }}" aria-label="Go back">{{ icon('arrow-left') }}</button>
-  <a class="brand" href="{{ url_for('public.index') }}">{{ mark() }}<span>Blood<b>Connect</b></span></a>
-  {% if not session.user_id %}<div class="top-auth">
-    <a class="btn small" href="{{ url_for('public.choose_login') }}">Log in</a>
-    <a class="btn small primary" href="{{ url_for('public.choose_register') }}">Register</a>
-  </div>{% endif %}
-  <button class="nav-toggle" data-nav-toggle aria-label="Open menu">{{ icon('menu') }}</button>
-  <nav class="main-nav" id="main-nav">
-    <a href="{{ url_for('public.availability') }}" class="{{ 'active' if request.endpoint == 'public.availability' }}">Blood availability</a>
-    <a href="{{ url_for('public.find_donors') }}" class="{{ 'active' if request.endpoint == 'public.find_donors' }}">Find donors</a>
-    {% if session.user_id %}
-      <a class="btn small dark" href="{{ url_for(role_home) }}">Go to dashboard</a>
-      <form method="post" action="{{ url_for('public.logout') }}" class="inline">{{ csrf() }}<button class="btn small">Log out</button></form>
+<header class="site-header {{ 'signed-in' if logged_in }}"><div class="container">
+  <a class="brand" href="{{ url_for(role_home if logged_in else 'public.index') }}">{{ mark() }}<span>Blood<b>Connect</b></span></a>
+  <button type="button" class="nav-toggle" data-nav-toggle aria-label="Menu" aria-controls="site-menu" aria-expanded="false">{{ icon('menu') }}</button>
+  <div class="site-menu" id="site-menu">
+    <nav class="main-nav" aria-label="Main">
+      {% for ep, label in NAV[nav_key] %}
+      <a href="{{ url_for(ep) }}" class="{{ 'active' if request.endpoint == ep }}">{{ label }}{% if ep == 'admin.users' and pending_count %} <span class="count">{{ pending_count }}</span>{% endif %}</a>
+      {% endfor %}
+    </nav>
+    <div class="account">
+    {% if logged_in %}
+      {% if role != 'admin' %}<a class="bell {{ 'active' if request.endpoint == 'notifications.index' }}" href="{{ url_for('notifications.index') }}">{{ icon('bell') }}<span>Notifications</span>{% if unread_count %} <span class="count">{{ unread_count }}</span>{% endif %}</a>{% endif %}
+      {% set profile_ep = {'hospital':'hospital.profile','admin':'account.change_password'}.get(role, 'member.profile') %}
+      <a class="who" href="{{ url_for(profile_ep) }}" title="{{ 'Change password' if role == 'admin' else 'My profile' }}"><span class="avatar">{{ user_name[:1]|upper }}</span><span>{{ 'Change password' if role == 'admin' else 'My profile' }}</span></a>
+      <form method="post" action="{{ url_for('public.logout') }}">{{ csrf() }}<button type="submit" class="btn small logout">{{ icon('logout') }} Log out</button></form>
     {% else %}
-      <a class="btn small nav-auth" href="{{ url_for('public.choose_login') }}">Log in</a>
-      <a class="btn small primary nav-auth" href="{{ url_for('public.choose_register') }}">Register</a>
+      <a class="btn small" href="{{ url_for('public.choose_login') }}">Log in</a>
+      <a class="btn small primary" href="{{ url_for('public.choose_register') }}">Register</a>
     {% endif %}
-  </nav>
+    </div>
+  </div>
 </div></header>
 {{ flashes() }}
 <main>{% block content %}{% endblock %}</main>
 <footer class="site-footer"><div class="container">
   <div><strong style="color:#fff">{{ app_name }}</strong><p class="disclaimer" style="margin:.4rem 0 0">This platform connects people who need blood with willing donors and registered blood banks. A matching blood group does not confirm medical eligibility; hospitals and licensed blood banks must verify every donation.</p></div>
-  <div><a href="{{ url_for('admin.login') }}">Admin sign in</a><br>© {{ year }} {{ app_name }}</div>
+  <div class="foot-links">{% if not session.user_id %}<a href="{{ url_for('hospital.register') }}">Register a hospital</a><a href="{{ url_for('admin.login') }}">Admin sign in</a>{% endif %}<span>© {{ year }} {{ app_name }}</span></div>
 </div></footer>
-<nav class="tabbar" aria-label="Main">
-  {% if session.user_id %}
-  <a href="{{ url_for(role_home) }}">{{ icon('home') }}<span>Dashboard</span></a>
-  {% else %}
-  <a href="{{ url_for('public.index') }}" class="{{ 'active' if request.endpoint == 'public.index' }}">{{ icon('home') }}<span>Home</span></a>
-  {% endif %}
-  <a href="{{ url_for('public.availability') }}" class="{{ 'active' if request.endpoint == 'public.availability' }}">{{ icon('droplet') }}<span>Blood stock</span></a>
-  <a href="{{ url_for('public.find_donors') }}" class="{{ 'active' if request.endpoint == 'public.find_donors' }}">{{ icon('search') }}<span>Find donors</span></a>
-  {% if not session.user_id %}
-  <a href="{{ url_for('public.choose_login') }}" class="{{ 'active' if request.endpoint in ('public.choose_login','public.choose_register') }}">{{ icon('user') }}<span>Log in</span></a>
-  {% else %}
-  <form method="post" action="{{ url_for('public.logout') }}" class="tab-form">{{ csrf() }}<button type="submit">{{ icon('logout') }}<span>Log out</span></button></form>
-  {% endif %}
-</nav>
 </div>
 {% endblock %}
-<script src="{{ url_for('static', filename='js/app.js') }}"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}</script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v=web1"></script>
 </body>
 </html>

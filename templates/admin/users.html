@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, blood, empty, csrf %}
 {% block title %}Users{% endblock %}
 {% block heading %}Users{% endblock %}
-{% block content %}
+{% block page %}
 <form class="filters" method="get">
   <div class="field"><label for="q">Search</label><input id="q" name="q" value="{{ q }}" placeholder="Name, email, phone or city"></div>
   <div class="field"><label for="role">Type</label><select id="role" name="role"><option value="">All</option>{% for r, l in [('donor','Members (donors)'),('requester','Members (patients only)'),('hospital','Hospitals')] %}<option value="{{ r }}" {{ 'selected' if role_f == r }}>{{ l }}</option>{% endfor %}</select></div>

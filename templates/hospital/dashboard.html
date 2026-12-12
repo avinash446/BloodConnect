@@ -4,7 +4,7 @@
 {% block heading %}{{ me.org_name }}{% endblock %}
 {% block subheading %}<p class="sub">{{ me.org_type }} · {{ me.city }}</p>{% endblock %}
 {% block actions %}<a class="btn" href="{{ url_for('hospital.donations') }}">{{ icon('heart') }} Record donation</a><a class="btn primary" href="{{ url_for('hospital.requests') }}">{{ icon('droplet') }} Open requests</a>{% endblock %}
-{% block content %}
+{% block page %}
 <div class="stat-grid">
   <div class="stat"><span class="ico">{{ icon('layers') }}</span><div><b>{{ total }}</b><span>Units in stock</span></div></div>
   <div class="stat"><span class="ico amber">{{ icon('alert') }}</span><div><b>{{ low|length }}</b><span>Groups below {{ low_limit }} units</span></div></div>

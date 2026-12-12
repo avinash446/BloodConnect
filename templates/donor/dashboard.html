@@ -7,7 +7,7 @@
 <form method="post" action="{{ url_for('donor.toggle_availability') }}">{{ csrf() }}
   <button class="btn {{ 'success' if p.availability else '' }}">{{ icon('check-circle') if p.availability else icon('ban') }} {{ 'Available to donate' if p.availability else 'Not available' }}</button></form>
 {% endblock %}
-{% block content %}
+{% block page %}
 {% if ok %}<div class="callout ok" style="margin-bottom:1.2rem">{{ icon('check-circle') }}<div><strong>You are eligible to donate.</strong> People searching for {{ p.blood_group }} donors in {{ p.city }} can see you.</div></div>
 {% else %}<div class="callout warn" style="margin-bottom:1.2rem">{{ icon('clock') }}<div><strong>You cannot respond right now.</strong> {{ reason }}</div></div>{% endif %}
 
