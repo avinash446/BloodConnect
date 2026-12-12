@@ -6,6 +6,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 import config
 from database import query, create_user, transaction
 from routes._auth import role_login
+from notify import notify_requester
 from routes.verify import begin_verification
 from werkzeug.security import generate_password_hash
 from utils import (login_required, form, validate_account, validate_password, flash_all, eligible_on)
@@ -124,7 +125,24 @@ def fulfil(rid):
          (r["units_required"], datetime.now(), hid, r["blood_group"])),
         ("UPDATE blood_requests SET status='Fulfilled', fulfilled_by=%s WHERE request_id=%s", (hid, rid)),
     ])
+    notify_requester(rid, "Fulfilled: blood issued for your request",
+                     f"{session['name']} issued {r['units_required']} unit(s) of {r['blood_group']}.")
     flash(f"Request #{rid} fulfilled from your stock ({r['units_required']} unit(s) of {r['blood_group']} deducted).", "success")
+    return redirect(url_for("hospital.requests"))
+
+
+@bp.route("/requests/<int:rid>/accept", methods=["POST"])
+@login_required("hospital")
+def accept(rid):
+    changed = query("UPDATE blood_requests SET status='In Progress' WHERE request_id=%s AND status='Pending'",
+                    (rid,), commit=True)
+    if not changed:
+        flash("This request has already been approved or closed.", "info")
+        return redirect(url_for("hospital.requests"))
+    me = query("SELECT h.org_name, u.phone FROM users u JOIN hospital_profiles h ON h.user_id=u.user_id "
+               "WHERE u.user_id=%s", (session["user_id"],), one=True)
+    notify_requester(rid, f"Approved: {me['org_name']} accepted your request", f"Call {me['phone']} to arrange the blood.")
+    flash(f"Request #{rid} approved. The requester has been told.", "success")
     return redirect(url_for("hospital.requests"))
 
 

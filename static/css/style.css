@@ -394,3 +394,8 @@ td .cell-sub { color: var(--ink-3); font-size: .82rem; }
 @media print { .site-header, .site-footer, .btn { display: none !important; } }
 /* some pages set column widths inline, so phones need !important to stack them */
 @media (max-width: 960px) { .cols { grid-template-columns: 1fr !important; } }
+
+.track { display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; margin: 0; padding: 0; gap: .4rem; }
+.track li { border-top: 5px solid var(--line); padding-top: .4rem; font-weight: 600; color: var(--ink-3); }
+.track li.done { border-color: var(--green); color: var(--green); }
+.update-bar { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 90; }

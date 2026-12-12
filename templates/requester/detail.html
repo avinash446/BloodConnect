@@ -12,6 +12,13 @@
 {% endif %}
 {% endblock %}
 {% block page %}
+{% set done = 3 if r.status == 'Fulfilled' else (2 if r.status == 'In Progress' else 1) %}
+<div class="card" style="margin-bottom:1.2rem">
+  <div class="card-head"><h2>Request status</h2>{{ status_tag(r.status) }}</div>
+  <ol class="track">{% for step in ['Posted','Approved','Fulfilled'] %}<li class="{{ 'done' if loop.index <= done }}">{{ step }}</li>{% endfor %}</ol>
+  {% for u in updates %}<p class="small" style="margin:.8rem 0 0"><strong>{{ u.title }}</strong><br>{{ u.body }} <span class="muted">{{ u.created_at|ago }}</span></p>
+  {% else %}<p class="muted small" style="margin:.8rem 0 0">{{ 'Waiting for a donor or hospital to accept. This page updates by itself.' if r.status == 'Pending' else '' }}</p>{% endfor %}
+</div>
 <div class="cols">
   <div class="card">
     <div class="card-head"><div style="display:flex;gap:1rem;align-items:center">{{ blood(r.blood_group, 'lg') }}<div><h2 style="margin:0">{{ r.units_required }} unit{{ 's' if r.units_required > 1 }} of {{ r.blood_group }}</h2><span class="muted">for {{ r.patient_name }}</span></div></div>

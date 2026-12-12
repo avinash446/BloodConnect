@@ -6,6 +6,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 import config
 from database import query, transaction, create_user
 from routes._auth import role_login
+from notify import notify_requester
 from utils import login_required, form, validate_account, validate_password, flash_all
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -144,6 +145,8 @@ def set_request_status(rid):
     if s not in config.REQUEST_STATUSES:
         abort(400)
     query("UPDATE blood_requests SET status=%s WHERE request_id=%s", (s, rid), commit=True)
+    label = "Approved" if s == "In Progress" else s
+    notify_requester(rid, f"{label}: your request #{rid}", f"The administrator changed the status to {label}.")
     flash("Request status updated.", "success")
     return redirect(request.referrer or url_for("admin.requests"))
 

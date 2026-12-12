@@ -40,6 +40,14 @@ def create_app():
     for bp in (public_bp, donor_bp, requester_bp, hospital_bp, admin_bp, verify_bp, notif_bp, account_bp, member_bp):
         app.register_blueprint(bp)
 
+    @app.route("/live")
+    def live():
+        """Asked every few seconds by the browser, so status and notification changes show at once."""
+        from notify import live_state
+        if not session.get("user_id"):
+            return {}, 401
+        return live_state(session["user_id"], session.get("role"))
+
     @app.route("/health")
     def health():
         from database import health as db_health
@@ -78,7 +86,9 @@ def create_app():
                            (session["user_id"],), one=True)["n"]
             if session.get("role") in ("donor", "requester"):
                 is_donor = bool(query("SELECT 1 FROM donor_profiles WHERE user_id=%s", (session["user_id"],), one=True))
+        from notify import live_state
         return dict(
+            live_sig=live_state(session["user_id"], session.get("role"))["sig"] if session.get("user_id") else "",
             pending_count=pending, unread_count=unread, is_donor=is_donor,
             csrf_token=csrf_token, app_name=config.APP_NAME, groups=config.BLOOD_GROUPS,
             role=session.get("role"), user_name=session.get("name"),
@@ -91,7 +101,10 @@ def create_app():
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "same-origin"
-        resp.headers["Cache-Control"] = "no-store" if session.get("user_id") else resp.headers.get("Cache-Control", "")
+        if request.endpoint == "static":
+            resp.headers["Cache-Control"] = "public, max-age=86400"   # css / js / icons load once
+        elif session.get("user_id"):
+            resp.headers["Cache-Control"] = "no-store"
         return resp
 
     @app.template_filter("dmy")

@@ -83,4 +83,29 @@
   });
   $$("form").forEach(f => f.addEventListener("submit", () => { if (!f.dataset.confirm) setTimeout(() => { if (!f.hasAttribute("data-stay")) startBar(); }, 0); }));
   window.addEventListener("pageshow", () => { if (bar) bar.classList.remove("run"); });
+
+  // Live updates: check every 5 seconds, refresh the page only when something changed
+  const seen = document.body.dataset.live;
+  if (seen !== undefined) {
+    let dirty = false, stopped = false;
+    document.addEventListener("input", () => { dirty = true; });
+    const check = async () => {
+      if (stopped || document.hidden) return;
+      try {
+        const res = await fetch("/live", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.sig === seen) return;
+        stopped = true;
+        if (!dirty) { location.reload(); return; }
+        const bar = document.createElement("button");   // never wipe a half-filled form
+        bar.type = "button"; bar.className = "btn primary update-bar";
+        bar.textContent = "New update. Tap to refresh";
+        bar.onclick = () => location.reload();
+        document.body.appendChild(bar);
+      } catch (_) { /* offline for a moment: try again */ }
+    };
+    setInterval(check, 5000);
+    document.addEventListener("visibilitychange", check);
+  }
 })();

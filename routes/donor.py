@@ -6,6 +6,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 import config
 from database import query, create_user, transaction
 from routes._auth import role_login
+from notify import notify_requester
 from routes.verify import begin_verification
 from werkzeug.security import generate_password_hash
 from utils import (MEMBER_ROLES, donor_required, login_required, form, validate_account, validate_password, flash_all,
@@ -65,8 +66,8 @@ def _matching_requests(p, limit=None):
     sql = ("SELECT r.*, (SELECT COUNT(*) FROM request_responses x WHERE x.request_id=r.request_id) AS offers, "
            "(SELECT COUNT(*) FROM request_responses y WHERE y.request_id=r.request_id AND y.donor_id=%s) AS mine "
            f"FROM blood_requests r WHERE r.status IN ('Pending','In Progress') AND r.needed_by >= %s "
-           f"AND r.blood_group IN ({ph}) ")
-    params = [p["user_id"], date.today()] + can_donate_to(p["blood_group"])
+           f"AND r.blood_group IN ({ph}) AND (r.requester_id IS NULL OR r.requester_id<>%s) ")
+    params = [p["user_id"], date.today()] + can_donate_to(p["blood_group"]) + [p["user_id"]]
     rows = query(sql + "ORDER BY (r.city LIKE %s) DESC, "
                  "(CASE r.urgency WHEN 'Critical' THEN 0 WHEN 'Urgent' THEN 1 ELSE 2 END), r.needed_by "
                  + (f"LIMIT {int(limit)}" if limit else ""), params + [f"%{p['city']}%"])
@@ -120,6 +121,8 @@ def respond(rid):
          (rid, p["user_id"], msg, datetime.now())),
         ("UPDATE blood_requests SET status='In Progress' WHERE request_id=%s AND status='Pending'", (rid,)),
     ])
+    notify_requester(rid, f"Approved: {p['full_name']} accepted your request",
+                     f"{p['full_name']} ({p['blood_group']}) will donate. Call {p['phone']}.")
     flash("Thank you! The requester can now see your contact details and will call you.", "success")
     return redirect(url_for("donor.history"))
 

@@ -30,21 +30,48 @@ def _near(a, b):
     return bool(a and b and (a in b or b in a))
 
 
+def live_state(uid, role):
+    """A short fingerprint of everything that can change while a page is open."""
+    unread = query("SELECT COUNT(*) AS n FROM notifications WHERE user_id=%s AND is_read=0", (uid,), one=True)["n"]
+    parts = [str(unread)]
+    if role in ("donor", "requester"):
+        rows = query("SELECT r.request_id, r.status, (SELECT COUNT(*) FROM request_responses x "
+                     "WHERE x.request_id=r.request_id) AS offers FROM blood_requests r "
+                     "WHERE r.requester_id=%s ORDER BY r.request_id", (uid,))
+        parts += [f"{r['request_id']}:{r['status']}:{r['offers']}" for r in rows]
+    elif role == "admin":
+        r = query("SELECT (SELECT COUNT(*) FROM users) AS u, (SELECT COUNT(*) FROM blood_requests) AS q", one=True)
+        parts += [str(r["u"]), str(r["q"])]
+    return {"sig": "|".join(parts), "unread": unread}
+
+
+def notify_requester(rid, title, body):
+    """Tell the person who posted request `rid` that something happened to it."""
+    r = query("SELECT requester_id FROM blood_requests WHERE request_id=%s", (rid,), one=True)
+    if not r or not r["requester_id"]:
+        return
+    query("INSERT INTO notifications (user_id,title,body,link,is_read,created_at) VALUES (%s,%s,%s,%s,0,%s)",
+          (r["requester_id"], title[:150], body[:400], f"/requester/request/{rid}", datetime.now()), commit=True)
+
+
 def _send_all(jobs):
     for to, subject, text in jobs:
         mailer.send_email(to, subject, text)
 
 
-def notify_new_request(rid, r, base_url):
+def notify_new_request(rid, r, base_url, requester_id=None):
     """r = dict with blood_group, units_required, hospital_name, city, urgency, needed_by. Returns (donors, banks)."""
     groups = compatible_donor_groups(r["blood_group"])
     ph = ",".join(["%s"] * len(groups))
     donors = query(
-        "SELECT u.user_id, u.full_name, u.email, u.city, d.last_donation FROM users u "
+        "SELECT u.user_id, u.full_name, u.email, u.city, d.last_donation, d.blood_group FROM users u "
         "JOIN donor_profiles d ON d.user_id=u.user_id "
         f"WHERE u.role IN ('donor','requester') AND u.status='active' AND d.availability=1 AND d.blood_group IN ({ph})", groups)
-    donors = [x for x in donors if _near(x["city"], r["city"])
+    # Exact blood group: alerted in every city. Other compatible groups: only nearby.
+    donors = [x for x in donors if x["user_id"] != requester_id
+              and (x["blood_group"] == r["blood_group"] or _near(x["city"], r["city"]))
               and not (x["last_donation"] and eligible_on(x["last_donation"]) > date.today())]
+    donors.sort(key=lambda x: (x["blood_group"] != r["blood_group"], not _near(x["city"], r["city"])))
     banks = query(
         "SELECT u.user_id, u.email, u.city, h.org_name FROM users u "
         "JOIN hospital_profiles h ON h.user_id=u.user_id WHERE u.role='hospital' AND u.status='active'")

@@ -9,16 +9,16 @@
 <title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,750&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=web1">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=web2">
 </head>
-<body>
+<body {% if session.user_id %}data-live="{{ live_sig }}"{% endif %}>
 <div id="topload" aria-hidden="true"></div>
 {% block shell %}
 {# One header for the whole website. Links change with the logged-in role. #}
 {% set logged_in = session.user_id %}
 {% set NAV = {
- 'guest': [('public.index','Home'),('public.availability','Blood availability'),('public.find_donors','Find donors'),('hospital.login','Hospital login')],
- 'member': [('member.home','Home'),('requester.new_request','Request blood'),('requester.dashboard','My requests'),('donor.requests','Donate blood'),('donor.history','My donations'),('public.find_donors','Find donors'),('public.availability','Blood availability')],
+ 'guest': [('public.index','Home'),('public.availability','Blood availability'),('public.find_donors','Find donors'),('hospital.login','Hospital login'),('admin.login','Admin login')],
+ 'member': [('member.home','Home'),('requester.new_request','Request blood'),('requester.dashboard','Request status'),('donor.requests','Donate blood'),('donor.history','My donations'),('public.find_donors','Find donors'),('public.availability','Blood availability')],
  'hospital': [('hospital.dashboard','Blood stock'),('hospital.requests','Open requests'),('hospital.donations','Donations'),('public.find_donors','Find donors'),('public.availability','Blood availability')],
  'admin': [('admin.dashboard','Overview'),('admin.users','Users'),('admin.admins','Admins'),('admin.requests','All requests'),('public.availability','Blood availability')],
 } %}
@@ -54,6 +54,6 @@
 </div></footer>
 </div>
 {% endblock %}
-<script src="{{ url_for('static', filename='js/app.js') }}?v=web1"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v=web2"></script>
 </body>
 </html>

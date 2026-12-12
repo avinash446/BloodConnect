@@ -7,8 +7,10 @@
 Run `python database.py` once to create the tables and the first admin account.
 """
 import os
+import queue
 import sqlite3
 import getpass
+import time
 from datetime import date, datetime
 
 import config
@@ -44,13 +46,50 @@ def get_connection():
     return mysql.connector.connect(**_mysql_args(database=config.DB_NAME))
 
 
+# Opening a MySQL/TiDB connection (network + TLS) is slow, so open ones are kept and re-used.
+_pool = queue.LifoQueue(maxsize=8)
+
+
+def _acquire():
+    if IS_SQLITE:
+        return get_connection()
+    while True:
+        try:
+            conn, used = _pool.get_nowait()
+        except queue.Empty:
+            conn = get_connection()
+            conn.autocommit = True          # every read sees the newest data
+            return conn
+        if time.time() - used < 30 or conn.is_connected():
+            return conn
+        _discard(conn)
+
+
+def _discard(conn):
+    try:
+        conn.close()
+    except Exception:
+        pass
+
+
+def _release(conn, broken=False):
+    if IS_SQLITE or broken:
+        _discard(conn)
+        return
+    try:
+        _pool.put_nowait((conn, time.time()))
+    except queue.Full:
+        _discard(conn)
+
+
 def query(sql, params=(), one=False, commit=False):
     """Run ONE parameterised query (placeholders are %s). Prevents SQL injection.
 
     * SELECT  -> list of dicts (or a single dict / None when one=True)
     * commit=True (INSERT/UPDATE/DELETE) -> last inserted id for INSERT, else affected rows
     """
-    conn = get_connection()
+    conn = _acquire()
+    broken = True
     try:
         if IS_SQLITE:
             cur = conn.execute(sql.replace("%s", "?"), tuple(params))
@@ -58,32 +97,35 @@ def query(sql, params=(), one=False, commit=False):
             cur = conn.cursor(dictionary=True)
             cur.execute(sql, tuple(params))
         if commit:
-            conn.commit()
-            if sql.lstrip().upper().startswith("INSERT"):
-                return cur.lastrowid
-            return cur.rowcount
-        rows = cur.fetchall()
-        return (rows[0] if rows else None) if one else rows
+            if IS_SQLITE:
+                conn.commit()
+            result = cur.lastrowid if sql.lstrip().upper().startswith("INSERT") else cur.rowcount
+        else:
+            rows = cur.fetchall()
+            result = (rows[0] if rows else None) if one else rows
+        broken = False
+        return result
     finally:
-        conn.close()
+        _release(conn, broken)
 
 
 def transaction(statements):
     """Run several (sql, params) statements atomically: all succeed or none do."""
-    conn = get_connection()
+    conn = _acquire()
+    broken = True
     try:
+        if not IS_SQLITE:
+            conn.start_transaction()
         cur = conn if IS_SQLITE else conn.cursor(dictionary=True)
         for sql, params in statements:
-            if IS_SQLITE:
-                conn.execute(sql.replace("%s", "?"), tuple(params))
-            else:
-                cur.execute(sql, tuple(params))
+            cur.execute(sql.replace("%s", "?") if IS_SQLITE else sql, tuple(params))
         conn.commit()
+        broken = False
     except Exception:
         conn.rollback()
         raise
     finally:
-        conn.close()
+        _release(conn, broken)
 
 
 def _split_sql(text):

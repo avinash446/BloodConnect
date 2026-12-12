@@ -36,7 +36,7 @@
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
 {% macro mark() %}<svg class="mark" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 1C15 1 2 15 2 24a13 13 0 0 0 26 0C28 15 15 1 15 1z" fill="#b3122f"/><path d="M15 14v14M8 21h14" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>{% endmacro %}
 {% macro blood(g, size='') %}<span class="drop-badge {{ size }}" title="Blood group {{ g }}"><span>{{ g }}</span></span>{% endmacro %}
-{% macro status_tag(s) %}<span class="tag {{ {'Pending':'amber','In Progress':'blue','Fulfilled':'green','Closed':''}[s] }}">{{ s }}</span>{% endmacro %}
+{% macro status_tag(s) %}<span class="tag {{ {'Pending':'amber','In Progress':'blue','Fulfilled':'green','Closed':''}[s] }}">{{ 'Approved' if s == 'In Progress' else s }}</span>{% endmacro %}
 {% macro urgency_tag(u) %}{% if u == 'Critical' %}<span class="tag crimson">Critical</span>{% elif u == 'Urgent' %}<span class="tag amber">Urgent</span>{% else %}<span class="tag">Normal</span>{% endif %}{% endmacro %}
 {% macro empty(ic, title, text='') %}<div class="empty">{{ icon(ic) }}<h3>{{ title }}</h3>{% if text %}<p>{{ text }}</p>{% endif %}{{ caller() if caller else '' }}</div>{% endmacro %}
 {% macro password(name, label, auto='new-password', hint='') %}

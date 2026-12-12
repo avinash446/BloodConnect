@@ -16,6 +16,7 @@
       <div class="meta"><span>{{ icon('building') }} {{ r.hospital_name }}, {{ r.city }}</span><span>{{ icon('calendar') }} by {{ r.needed_by|dmy }}</span><span>{{ icon('phone') }} {{ r.contact_phone }}</span><span>{{ icon('users') }} {{ r.offers }} offer{{ 's' if r.offers != 1 }}</span></div>
       <div class="small muted" style="margin-top:.3rem">Your {{ r.blood_group }} stock: <strong>{{ have }}</strong></div></div>
     <div class="side">{{ urgency_tag(r.urgency) }}{{ status_tag(r.status) }}
+      {% if r.status == 'Pending' %}<form method="post" action="{{ url_for('hospital.accept', rid=r.request_id) }}">{{ csrf() }}<button class="btn small success">Approve</button></form>{% endif %}
       <form method="post" action="{{ url_for('hospital.fulfil', rid=r.request_id) }}" data-confirm="Deduct {{ r.units_required }} unit(s) of {{ r.blood_group }} from your stock and mark this request fulfilled?">{{ csrf() }}
         <button class="btn small primary" {{ 'disabled' if have < r.units_required }} title="{{ 'Not enough stock' if have < r.units_required }}">Fulfil from stock</button></form></div>
   </article>{% endfor %}</div>

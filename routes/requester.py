@@ -73,11 +73,11 @@ def new_request():
                      f["urgency"], f["note"] or None, datetime.now()), commit=True)
         try:
             nd, nb = notify_new_request(rid, {**f, "units_required": int(f["units_required"]),
-                                              "needed_by": date.fromisoformat(f["needed_by"])}, request.url_root)
+                                              "needed_by": date.fromisoformat(f["needed_by"])}, request.url_root, me["user_id"])
         except Exception as e:            # an alert problem must never lose the request itself
             print("NOTIFY FAILED:", repr(e), flush=True)
             nd = nb = 0
-        flash(f"Request posted. {nd} matching donor(s) and {nb} hospital / blood bank(s) in {f['city']} were alerted.", "success")
+        flash(f"Request posted. {nd} matching donor(s) and {nb} hospital / blood bank(s) were alerted.", "success")
         return redirect(url_for("requester.detail", rid=rid))
     f.setdefault("city", me["city"])
     f["city"] = f["city"] or me["city"]
@@ -101,7 +101,11 @@ def detail(rid):
                    "FROM request_responses x JOIN users u ON u.user_id=x.donor_id "
                    "JOIN donor_profiles d ON d.user_id=u.user_id WHERE x.request_id=%s "
                    "ORDER BY x.created_at", (rid,))
-    return render_template("requester/detail.html", r=r, offers=offers)
+    link = f"/requester/request/{rid}"
+    updates = query("SELECT title, body, created_at FROM notifications WHERE user_id=%s AND link=%s "
+                    "ORDER BY notification_id DESC", (session["user_id"], link))
+    query("UPDATE notifications SET is_read=1 WHERE user_id=%s AND link=%s", (session["user_id"], link), commit=True)
+    return render_template("requester/detail.html", r=r, offers=offers, updates=updates)
 
 
 @bp.route("/request/<int:rid>/status", methods=["POST"])
