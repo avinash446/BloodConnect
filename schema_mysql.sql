@@ -111,4 +111,12 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE TABLE IF NOT EXISTS app_settings (
   skey   VARCHAR(60) PRIMARY KEY,
   svalue VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS donation_details (
+  donation_id    INT PRIMARY KEY,
+  place          VARCHAR(150) NOT NULL,
+  blood_group    VARCHAR(5) NOT NULL,
+  cert_issued_at DATETIME NULL,
+  FOREIGN KEY (donation_id) REFERENCES donations(donation_id) ON DELETE CASCADE
 )

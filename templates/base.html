@@ -9,7 +9,7 @@
 <title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,750&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=web2">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=web3">
 </head>
 <body {% if session.user_id %}data-live="{{ live_sig }}"{% endif %}>
 <div id="topload" aria-hidden="true"></div>
@@ -20,7 +20,7 @@
  'guest': [('public.index','Home'),('public.availability','Blood availability'),('public.find_donors','Find donors'),('hospital.login','Hospital login'),('admin.login','Admin login')],
  'member': [('member.home','Home'),('requester.new_request','Request blood'),('requester.dashboard','Request status'),('donor.requests','Donate blood'),('donor.history','My donations'),('public.find_donors','Find donors'),('public.availability','Blood availability')],
  'hospital': [('hospital.dashboard','Blood stock'),('hospital.requests','Open requests'),('hospital.donations','Donations'),('public.find_donors','Find donors'),('public.availability','Blood availability')],
- 'admin': [('admin.dashboard','Overview'),('admin.users','Users'),('admin.admins','Admins'),('admin.requests','All requests'),('public.availability','Blood availability')],
+ 'admin': [('admin.dashboard','Overview'),('admin.users','Users'),('admin.admins','Admins'),('admin.requests','All requests'),('certificates.index','Certificates'),('public.availability','Blood availability')],
 } %}
 {% set nav_key = 'guest' if not logged_in else ('member' if role in ('donor','requester') else role) %}
 <div class="public-wrap">

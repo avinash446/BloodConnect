@@ -39,6 +39,17 @@
       <div style="flex:1;min-width:0"><div class="cell-title">{{ o.full_name }}</div><div class="cell-sub">{{ o.area ~ ', ' if o.area }}{{ o.city }} · {{ o.created_at|ago }}</div>
         {% if o.message %}<div class="small muted">“{{ o.message }}”</div>{% endif %}</div>
       <a class="btn small primary" href="tel:{{ o.phone }}">{{ icon('phone') }} {{ o.phone }}</a></div>
+    {% set d = donated.get(o.donor_id) %}
+    {% if d %}<p class="small" style="margin:.4rem 0 1rem"><span class="tag green">Donated on {{ d.donated_on|dmy }}</span> Donation ID: <strong>{{ donation_code(d) }}</strong>
+      {% if d.cert_issued_at %}<span class="tag green">Approved by admin</span>{% else %}<span class="tag amber">Awaiting admin approval</span>{% endif %}</p>
+    {% else %}<details style="margin:.4rem 0 1rem"><summary class="btn small success">{{ icon('check') }} Donor donated? Update</summary>
+      <form method="post" action="{{ url_for('requester.confirm_donation', rid=r.request_id, donor_id=o.donor_id) }}" data-confirm="Confirm that {{ o.full_name }} has donated blood?" style="margin-top:.8rem">{{ csrf() }}
+        <div class="field"><label for="place{{ o.donor_id }}">Where was it donated?</label><input id="place{{ o.donor_id }}" name="place" value="{{ r.hospital_name }}, {{ r.city }}" maxlength="150" required></div>
+        <div class="grid-2">
+          <div class="field"><label for="on{{ o.donor_id }}">Date</label><input id="on{{ o.donor_id }}" type="date" name="donated_on" value="{{ today }}" min="{{ r.created_at.date() }}" max="{{ today }}" required></div>
+          <div class="field"><label for="u{{ o.donor_id }}">Units</label><input id="u{{ o.donor_id }}" type="number" name="units" value="1" min="1" max="3" required></div>
+        </div>
+        <button class="btn primary small">Confirm donation</button></form></details>{% endif %}
     {% endfor %}
     <p class="small muted" style="margin:.8rem 0 0">Ask the hospital to confirm each donor's eligibility.</p>
     {% else %}{% call empty('users', 'No offers yet', 'Compatible donors can see this request. You will see them here as soon as one offers to help.') %}<a class="btn small" href="{{ url_for('public.find_donors', blood_group=r.blood_group, city=r.city) }}">Search donors yourself</a>{% endcall %}{% endif %}

@@ -8,7 +8,8 @@
   <div class="stat"><span class="ico">{{ icon('heart') }}</span><div><b>{{ stats.donors }}</b><span>Donors</span></div></div>
   <div class="stat"><span class="ico blue">{{ icon('user') }}</span><div><b>{{ stats.requesters }}</b><span>Patients &amp; families</span></div></div>
   <div class="stat"><span class="ico green">{{ icon('building') }}</span><div><b>{{ stats.hospitals }}</b><span>Approved hospitals</span></div></div>
-  <div class="stat"><span class="ico amber">{{ icon('clock') }}</span><div><b>{{ stats.pending }}</b><span>Awaiting approval</span></div></div>
+  <div class="stat"><span class="ico amber">{{ icon('clock') }}</span><div><b>{{ stats.pending }}</b><span>Hospitals awaiting approval</span></div></div>
+  <a class="stat" href="{{ url_for('certificates.index', show='pending') }}" style="text-decoration:none;color:inherit"><span class="ico amber">{{ icon('check') }}</span><div><b>{{ stats.donations_pending }}</b><span>Donations to approve</span></div></a>
   <div class="stat"><span class="ico">{{ icon('clipboard') }}</span><div><b>{{ stats.requests }}</b><span>Requests ({{ stats.open }} open)</span></div></div>
   <div class="stat"><span class="ico green">{{ icon('layers') }}</span><div><b>{{ stats.units }}</b><span>Units in stock</span></div></div>
 </div>

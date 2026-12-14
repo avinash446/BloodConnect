@@ -199,6 +199,11 @@ def donor_can_donate(profile):
     return True, ""
 
 
+def donation_code(d):
+    """Donation ID shown to people, e.g. BCD-2026-00012 (d = a donations row)."""
+    return f"BCD-{d['donated_on'].year}-{d['donation_id']:05d}"
+
+
 def mask_name(name):
     parts = name.split()
     return parts[0] + (f" {parts[1][0]}." if len(parts) > 1 else "")

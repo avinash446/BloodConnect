@@ -4,13 +4,13 @@ from datetime import date, datetime
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort
 
 import config
-from database import query, create_user
+from database import query, create_user, transaction
 from routes._auth import role_login
 from routes.verify import begin_verification
 from notify import notify_new_request
 from werkzeug.security import generate_password_hash
 from utils import (MEMBER_ROLES, login_required, form, validate_account, validate_password, flash_all,
-                   start_session, PHONE_RE)
+                   start_session, PHONE_RE, eligible_on, donation_code)
 
 bp = Blueprint("requester", __name__, url_prefix="/requester")
 
@@ -97,7 +97,7 @@ def _own_request(rid):
 @login_required(*MEMBER_ROLES)
 def detail(rid):
     r = _own_request(rid)
-    offers = query("SELECT x.message, x.created_at, u.full_name, u.phone, u.city, d.blood_group, d.area "
+    offers = query("SELECT x.donor_id, x.message, x.created_at, u.full_name, u.phone, u.city, d.blood_group, d.area "
                    "FROM request_responses x JOIN users u ON u.user_id=x.donor_id "
                    "JOIN donor_profiles d ON d.user_id=u.user_id WHERE x.request_id=%s "
                    "ORDER BY x.created_at", (rid,))
@@ -105,7 +105,77 @@ def detail(rid):
     updates = query("SELECT title, body, created_at FROM notifications WHERE user_id=%s AND link=%s "
                     "ORDER BY notification_id DESC", (session["user_id"], link))
     query("UPDATE notifications SET is_read=1 WHERE user_id=%s AND link=%s", (session["user_id"], link), commit=True)
-    return render_template("requester/detail.html", r=r, offers=offers, updates=updates)
+    donated = {d["donor_id"]: d for d in query(
+        "SELECT d.*, x.cert_issued_at FROM donations d LEFT JOIN donation_details x ON x.donation_id=d.donation_id "
+        "WHERE d.request_id=%s", (rid,))}
+    return render_template("requester/detail.html", r=r, offers=offers, updates=updates, donated=donated)
+
+
+@bp.route("/request/<int:rid>/donated/<int:donor_id>", methods=["POST"])
+@login_required(*MEMBER_ROLES)
+def confirm_donation(rid, donor_id):
+    """The requester confirms that a donor who offered really donated. This creates the Donation ID."""
+    r = _own_request(rid)
+    back = redirect(url_for("requester.detail", rid=rid))
+    donor = query("SELECT u.full_name, d.blood_group, d.last_donation FROM request_responses x "
+                  "JOIN users u ON u.user_id=x.donor_id JOIN donor_profiles d ON d.user_id=x.donor_id "
+                  "WHERE x.request_id=%s AND x.donor_id=%s", (rid, donor_id), one=True)
+    if not donor:
+        abort(404)
+    if query("SELECT 1 FROM donations WHERE request_id=%s AND donor_id=%s", (rid, donor_id), one=True):
+        flash("This donation is already recorded.", "info")
+        return back
+    f = form("donated_on", "place", "units")
+    try:
+        when = date.fromisoformat(f["donated_on"])
+    except ValueError:
+        flash("Choose a valid donation date.", "error")
+        return back
+    errors = []
+    if not r["created_at"].date() <= when <= date.today():
+        errors.append("Donation date must be between the request date and today.")
+    if not 2 <= len(f["place"]) <= 150:
+        errors.append("Enter where the blood was donated.")
+    if f["units"] not in ("1", "2", "3"):
+        errors.append("Units donated must be between 1 and 3.")
+    last = donor["last_donation"]
+    if last and when < eligible_on(last):
+        errors.append(f"A donation by {donor['full_name']} on {last.strftime('%d %b %Y')} is already recorded. "
+                      "The same donation may have been entered by the hospital.")
+    if errors:
+        flash_all(errors)
+        return back
+    units = int(f["units"])
+    total = query("SELECT COALESCE(SUM(units),0) AS n FROM donations WHERE request_id=%s", (rid,), one=True)["n"]
+    stmts = [
+        ("INSERT INTO donations (donor_id, request_id, units, donated_on, created_at) VALUES (%s,%s,%s,%s,%s)",
+         (donor_id, rid, units, when, datetime.now())),
+        ("INSERT INTO donation_details (donation_id, place, blood_group) "
+         "SELECT donation_id, %s, %s FROM donations WHERE request_id=%s AND donor_id=%s",
+         (f["place"], donor["blood_group"], rid, donor_id)),
+        ("UPDATE donor_profiles SET last_donation=%s WHERE user_id=%s", (when, donor_id)),
+    ]
+    if total + units >= r["units_required"]:
+        stmts.append(("UPDATE blood_requests SET status='Fulfilled' WHERE request_id=%s", (rid,)))
+    transaction(stmts)
+    d = query("SELECT * FROM donations WHERE request_id=%s AND donor_id=%s", (rid, donor_id), one=True)
+    code = donation_code(d)
+    now = datetime.now()
+    query("INSERT INTO notifications (user_id,title,body,link,is_read,created_at) VALUES (%s,%s,%s,%s,0,%s)",
+          (donor_id, f"Donation marked as donated: {code}",
+           f"The requester confirmed your donation on {when.strftime('%d %b %Y')} at {f['place']}. "
+           "Your certificate will be available once the admin approves it.",
+           "/donor/history", now), commit=True)
+    # send it to every admin for approval
+    for a in query("SELECT user_id FROM users WHERE role='admin' AND status='active'"):
+        query("INSERT INTO notifications (user_id,title,body,link,is_read,created_at) VALUES (%s,%s,%s,%s,0,%s)",
+              (a["user_id"], f"Donation awaiting approval: {code}",
+               f"{donor['full_name']} donated on {when.strftime('%d %b %Y')} at {f['place']} "
+               f"(confirmed by the requester). Approve to issue the certificate.",
+               "/admin/certificates?show=pending", now), commit=True)
+    flash(f"Thank you. {donor['full_name']}'s donation is marked as donated and sent to the admin for approval. "
+          f"Donation ID: {code}", "success")
+    return back
 
 
 @bp.route("/request/<int:rid>/status", methods=["POST"])

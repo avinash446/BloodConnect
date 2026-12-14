@@ -130,6 +130,9 @@ def respond(rid):
 @bp.route("/withdraw/<int:rid>", methods=["POST"])
 @donor_required
 def withdraw(rid):
+    if query("SELECT 1 FROM donations WHERE request_id=%s AND donor_id=%s", (rid, session["user_id"]), one=True):
+        flash("Your donation for this request is already recorded.", "info")
+        return redirect(url_for("donor.history"))
     query("DELETE FROM request_responses WHERE request_id=%s AND donor_id=%s", (rid, session["user_id"]), commit=True)
     flash("Your offer was withdrawn.", "success")
     return redirect(url_for("donor.history"))
@@ -150,8 +153,9 @@ def toggle_availability():
 @donor_required
 def history():
     uid = session["user_id"]
-    donations = query("SELECT d.*, h.org_name FROM donations d LEFT JOIN hospital_profiles h "
-                      "ON h.user_id=d.hospital_id WHERE d.donor_id=%s ORDER BY d.donated_on DESC", (uid,))
+    donations = query("SELECT d.*, h.org_name, x.place, x.cert_issued_at FROM donations d "
+                      "LEFT JOIN hospital_profiles h ON h.user_id=d.hospital_id "
+                      "LEFT JOIN donation_details x ON x.donation_id=d.donation_id WHERE d.donor_id=%s ORDER BY d.donated_on DESC", (uid,))
     offers = query("SELECT x.created_at AS offered_at, r.* FROM request_responses x "
                    "JOIN blood_requests r ON r.request_id=x.request_id WHERE x.donor_id=%s "
                    "ORDER BY x.created_at DESC", (uid,))

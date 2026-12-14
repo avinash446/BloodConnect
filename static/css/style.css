@@ -399,3 +399,16 @@ td .cell-sub { color: var(--ink-3); font-size: .82rem; }
 .track li { border-top: 5px solid var(--line); padding-top: .4rem; font-weight: 600; color: var(--ink-3); }
 .track li.done { border-color: var(--green); color: var(--green); }
 .update-bar { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 90; }
+
+/* Donation certificate ------------------------------------------------------ */
+.cert { max-width: 820px; margin: 0 auto; background: #fff; color: var(--ink); text-align: center; padding: 2.5rem 2rem; border: 10px double var(--crimson); }
+.cert-brand { font: 750 1.3rem var(--font-display); color: var(--crimson); }
+.cert-name { font: 750 2rem var(--font-display); border-bottom: 2px solid var(--line); display: inline-block; padding: 0 2rem .3rem; overflow-wrap: anywhere; }
+.cert-foot { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-top: 2.5rem; text-align: left; }
+.cert-sign { border-top: 1.5px solid var(--ink); padding-top: .3rem; min-width: 12rem; text-align: center; }
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  .site-header, .site-footer, .page-head, .flashes, #topload { display: none !important; }
+  body { background: #fff; }
+  .cert { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

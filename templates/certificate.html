@@ -1,0 +1,20 @@
+{% extends "app_base.html" %}
+{% block title %}Certificate {{ d.code }}{% endblock %}
+{% block heading %}Donation certificate{% endblock %}
+{% block actions %}<button type="button" class="btn primary" onclick="window.print()">Print / Save as PDF</button>{% endblock %}
+{% block page %}
+<div class="cert">
+  <p class="cert-brand">{{ app_name }}</p>
+  <h2>Certificate of Blood Donation</h2>
+  <p>This is to certify that</p>
+  <p class="cert-name">{{ d.full_name }}</p>
+  <p>donated <strong>{{ d.units }} unit{{ 's' if d.units > 1 }}</strong> of <strong>{{ d.group }}</strong> blood<br>
+     at <strong>{{ d.where }}</strong><br>on <strong>{{ d.donated_on|dmy }}</strong>.</p>
+  <p>Thank you for helping to save lives.</p>
+  <div class="cert-foot">
+    <div>Donation ID<br><strong>{{ d.code }}</strong></div>
+    <div>Issued on<br><strong>{{ d.cert_issued_at|dmy }}</strong></div>
+    <div class="cert-sign">Authorised signatory</div>
+  </div>
+</div>
+{% endblock %}

@@ -27,6 +27,8 @@ def dashboard():
         "requesters": count("SELECT COUNT(*) AS n FROM users WHERE role IN ('donor','requester')"),
         "hospitals": count("SELECT COUNT(*) AS n FROM users WHERE role='hospital' AND status='active'"),
         "pending": count("SELECT COUNT(*) AS n FROM users WHERE role='hospital' AND status='pending'"),
+        "donations_pending": count("SELECT COUNT(*) AS n FROM donations d LEFT JOIN donation_details x "
+                                   "ON x.donation_id=d.donation_id WHERE x.cert_issued_at IS NULL"),
         "requests": count("SELECT COUNT(*) AS n FROM blood_requests"),
         "open": count("SELECT COUNT(*) AS n FROM blood_requests WHERE status IN ('Pending','In Progress')"),
         "fulfilled": count("SELECT COUNT(*) AS n FROM blood_requests WHERE status='Fulfilled'"),

@@ -9,7 +9,7 @@ from flask import Flask, render_template, session, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import config
-from utils import csrf_token, check_csrf, current_user, ROLE_HOME
+from utils import csrf_token, check_csrf, current_user, donation_code, ROLE_HOME
 
 
 def create_app():
@@ -37,7 +37,8 @@ def create_app():
     from routes.notifications import bp as notif_bp
     from routes.account import bp as account_bp
     from routes.member import bp as member_bp
-    for bp in (public_bp, donor_bp, requester_bp, hospital_bp, admin_bp, verify_bp, notif_bp, account_bp, member_bp):
+    from routes.certificates import bp as cert_bp
+    for bp in (public_bp, donor_bp, requester_bp, hospital_bp, admin_bp, verify_bp, notif_bp, account_bp, member_bp, cert_bp):
         app.register_blueprint(bp)
 
     @app.route("/live")
@@ -71,7 +72,7 @@ def create_app():
 
     app.before_request(check_csrf)
     # globals (not only context) so imported macros can use them too
-    app.jinja_env.globals.update(csrf_token=csrf_token, groups=config.BLOOD_GROUPS)
+    app.jinja_env.globals.update(csrf_token=csrf_token, groups=config.BLOOD_GROUPS, donation_code=donation_code)
 
     @app.context_processor
     def inject():

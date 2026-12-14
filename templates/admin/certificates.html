@@ -1,0 +1,23 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, blood, empty, csrf %}
+{% block title %}Certificates{% endblock %}
+{% block heading %}Certificates{% endblock %}
+{% block subheading %}<p class="sub">Donations confirmed by requesters wait here. Approve to issue the certificate to the donor.</p>{% endblock %}
+{% block page %}
+<div style="display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap">
+  <a class="btn small {{ 'dark' if show == 'pending' else '' }}" href="{{ url_for('certificates.index', show='pending') }}">Awaiting approval ({{ pending }})</a>
+  <a class="btn small {{ '' if show == 'pending' else 'dark' }}" href="{{ url_for('certificates.index') }}">All donations</a>
+</div>
+<form class="filters" method="get">
+  <input type="hidden" name="show" value="{{ show }}">
+  <div class="field"><label for="q">Donation ID or donor name</label><input id="q" name="q" value="{{ q }}" placeholder="BCD-2026-00001"></div>
+  <button class="btn dark">Search</button>
+</form>
+{% if rows %}<div class="table-wrap"><table><thead><tr><th>Donation ID</th><th>Donor</th><th>Group</th><th>Where</th><th>Date</th><th>Recorded by</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for d in rows %}<tr><td class="cell-title">{{ d.code }}</td><td>{{ d.full_name }}</td><td>{{ d.group }}</td><td>{{ d.where }}</td><td>{{ d.donated_on|dmy }}</td>
+    <td>{{ 'Hospital' if d.hospital_id else 'Requester' }}</td>
+    <td>{% if d.cert_issued_at %}<span class="tag green">Approved</span>{% else %}<span class="tag amber">Awaiting approval</span>{% endif %}</td>
+    <td>{% if d.cert_issued_at %}<a class="btn small" href="{{ url_for('certificates.view', did=d.donation_id) }}">View certificate</a>
+      {% else %}<form method="post" action="{{ url_for('certificates.issue', did=d.donation_id) }}" data-confirm="Approve this donation and issue the certificate?">{{ csrf() }}<button class="btn small primary">Approve &amp; issue</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="card">{% call empty('heart', 'No donation records found', 'Confirmed donations appear here.') %}{% endcall %}</div>{% endif %}
+{% endblock %}
