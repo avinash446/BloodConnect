@@ -164,14 +164,14 @@ def confirm_donation(rid, donor_id):
     query("INSERT INTO notifications (user_id,title,body,link,is_read,created_at) VALUES (%s,%s,%s,%s,0,%s)",
           (donor_id, f"Donation marked as donated: {code}",
            f"The requester confirmed your donation on {when.strftime('%d %b %Y')} at {f['place']}. "
-           "Your certificate will be available once the admin approves it.",
+           "The admin will approve it and send your certificate.",
            "/donor/history", now), commit=True)
     # send it to every admin for approval
     for a in query("SELECT user_id FROM users WHERE role='admin' AND status='active'"):
         query("INSERT INTO notifications (user_id,title,body,link,is_read,created_at) VALUES (%s,%s,%s,%s,0,%s)",
               (a["user_id"], f"Donation awaiting approval: {code}",
                f"{donor['full_name']} donated on {when.strftime('%d %b %Y')} at {f['place']} "
-               f"(confirmed by the requester). Approve to issue the certificate.",
+               f"(confirmed by the requester). Approve to send the certificate to the donor.",
                "/admin/certificates?show=pending", now), commit=True)
     flash(f"Thank you. {donor['full_name']}'s donation is marked as donated and sent to the admin for approval. "
           f"Donation ID: {code}", "success")

@@ -58,14 +58,14 @@ def issue(did):
         else:
             query("UPDATE donation_details SET cert_issued_at=%s WHERE donation_id=%s", (now, did), commit=True)
         query("INSERT INTO notifications (user_id,title,body,link,is_read,created_at) VALUES (%s,%s,%s,%s,0,%s)",
-              (d["donor_id"], "Donation approved: your certificate is ready",
-               f"The admin approved donation {d['code']}. Open My donations and generate your certificate.",
+              (d["donor_id"], "Donation approved: certificate sent to you",
+               f"The admin approved donation {d['code']} and sent you your certificate. Open My donations to view or print it.",
                "/donor/history", now), commit=True)
         if d["request_id"]:
             from notify import notify_requester
             notify_requester(d["request_id"], f"Donation approved: {d['code']}",
                              f"The admin approved {d['full_name']}'s donation. A certificate was issued to the donor.")
-        flash(f"Donation approved and certificate issued to {d['full_name']}.", "success")
+        flash(f"Donation approved and certificate sent to {d['full_name']}.", "success")
     return redirect(url_for("certificates.view", did=did))
 
 

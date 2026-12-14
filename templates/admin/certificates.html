@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, blood, empty, csrf %}
 {% block title %}Certificates{% endblock %}
 {% block heading %}Certificates{% endblock %}
-{% block subheading %}<p class="sub">Donations confirmed by requesters wait here. Approve to issue the certificate to the donor.</p>{% endblock %}
+{% block subheading %}<p class="sub">Donations confirmed by requesters wait here. Approve to send the certificate to the donor.</p>{% endblock %}
 {% block page %}
 <div style="display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap">
   <a class="btn small {{ 'dark' if show == 'pending' else '' }}" href="{{ url_for('certificates.index', show='pending') }}">Awaiting approval ({{ pending }})</a>
@@ -18,6 +18,6 @@
     <td>{{ 'Hospital' if d.hospital_id else 'Requester' }}</td>
     <td>{% if d.cert_issued_at %}<span class="tag green">Approved</span>{% else %}<span class="tag amber">Awaiting approval</span>{% endif %}</td>
     <td>{% if d.cert_issued_at %}<a class="btn small" href="{{ url_for('certificates.view', did=d.donation_id) }}">View certificate</a>
-      {% else %}<form method="post" action="{{ url_for('certificates.issue', did=d.donation_id) }}" data-confirm="Approve this donation and issue the certificate?">{{ csrf() }}<button class="btn small primary">Approve &amp; issue</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+      {% else %}<form method="post" action="{{ url_for('certificates.issue', did=d.donation_id) }}" data-confirm="Approve this donation and send the certificate to the donor?">{{ csrf() }}<button class="btn small primary">Approve &amp; send certificate</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
 {% else %}<div class="card">{% call empty('heart', 'No donation records found', 'Confirmed donations appear here.') %}{% endcall %}</div>{% endif %}
 {% endblock %}
