@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270">
+ <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#fff5f5"/><stop offset="1" stop-color="#f9e5e9"/></linearGradient><filter id="s"><feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#8c2335" flood-opacity=".12"/></filter></defs>
+ <rect width="480" height="270" rx="22" fill="url(#bg)"/>
+ <circle cx="400" cy="48" r="75" fill="#fff" opacity=".45"/><circle cx="48" cy="235" r="85" fill="#fff" opacity=".35"/>
+ <rect x="72" y="38" width="336" height="194" rx="18" fill="white" filter="url(#s)"/>
+ <rect x="72" y="38" width="336" height="34" rx="18" fill="#9e263b"/><path d="M72 55h336v17H72z" fill="#9e263b"/>
+ <circle cx="91" cy="55" r="3" fill="#fff"/><circle cx="102" cy="55" r="3" fill="#f8a8b5"/><circle cx="113" cy="55" r="3" fill="#f8a8b5"/>
+ <text x="130" y="59" font-family="Arial" font-size="11" fill="white">BloodConnect</text>
+ <text x="92" y="99" font-family="Arial" font-weight="bold" font-size="15" fill="#35232a">Emergency request</text>
+ <rect x="92" y="115" width="86" height="76" rx="12" fill="#fff0f2"/>
+ <path d="M135 123 C120 145 109 151 109 164a26 26 0 0 0 52 0c0-13-11-19-26-41z" fill="#c93446"/>
+ <text x="135" y="172" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="white">!</text>
+ <path d="M194 153h49m-8-7 8 7-8 7" fill="none" stroke="#a14a59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+ <rect x="256" y="115" width="128" height="76" rx="12" fill="#f1f8f5"/>
+ <circle cx="278" cy="139" r="10" fill="#a9cdbd"/><path d="M261 169c2-15 32-15 34 0" fill="#a9cdbd"/>
+ <text x="331" y="153" text-anchor="middle" font-family="Arial" font-size="26" font-weight="bold" fill="#287b60">+</text>
+ <text x="331" y="172" text-anchor="middle" font-family="Arial" font-size="9" fill="#4d7869">BloodConnect</text>
+ <rect x="92" y="207" width="112" height="8" rx="4" fill="#f2dce0"/><rect x="214" y="207" width="64" height="8" rx="4" fill="#e4eee9"/>
+ </svg>
