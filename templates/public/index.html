@@ -22,23 +22,6 @@
   </form>
 </div></section>
 
-<section class="matching-feature" aria-labelledby="matching-title">
-  <div class="container matching-layout">
-    <div>
-      <span class="matching-kicker">CORE FEATURE · SMART MATCHING</span>
-      <h2 id="matching-title">Intelligent Blood Donor Matching &amp; Emergency Request Management</h2>
-      <p>Find compatible donors, manage urgent blood requests and track donor responses in one place. BloodConnect connects patients, donors and hospitals through a clear, coordinated workflow.</p>
-      <ul class="matching-points"><li>Blood group compatibility</li><li>Emergency request management</li><li>Donor availability and response tracking</li></ul>
-      <div class="actions"><a class="btn primary" href="{{ url_for('requester.new_request') }}">Create blood request</a><a class="btn" href="{{ url_for('donor.join') }}">Join as a donor</a></div>
-    </div>
-    <img class="matching-hero-art" src="{{ url_for('static', filename='images/matching-hero.svg') }}" alt="Illustration of emergency blood request and compatible donor dashboard" loading="lazy">
-  </div>
-  <div class="container matching-cards">
-    <article><img src="{{ url_for('static', filename='images/request.svg') }}" alt="Emergency request illustration" loading="lazy"><div><h3>01. Create emergency request</h3><p>Enter the required blood group, hospital, units and urgency.</p></div></article>
-    <article><img src="{{ url_for('static', filename='images/match.svg') }}" alt="Blood group compatibility matching illustration" loading="lazy"><div><h3>02. Match compatible donors</h3><p>Show suitable blood requests to compatible donors.</p></div></article>
-    <article><img src="{{ url_for('static', filename='images/response.svg') }}" alt="Donor response and confirmation illustration" loading="lazy"><div><h3>03. Track donor responses</h3><p>Review offers and coordinate the next steps with the hospital.</p></div></article>
-  </div>
-</section>
 <section class="stats-strip"><div class="container">
   <div class="stat-item"><b>{{ stats.donors }}</b><span>registered donors</span></div>
   <div class="stat-item"><b>{{ stats.hospitals }}</b><span>hospitals &amp; blood banks</span></div>
