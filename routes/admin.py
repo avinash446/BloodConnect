@@ -64,7 +64,8 @@ def users():
         sql += " AND (u.full_name LIKE %s OR u.email LIKE %s OR u.phone LIKE %s OR u.city LIKE %s)"
         params += [f"%{q}%"] * 4
     rows = query(sql + " ORDER BY u.user_id DESC LIMIT 200", params)
-    return render_template("admin/users.html", rows=rows, role_f=role, q=q)
+    demo = query("SELECT COUNT(*) AS n FROM users WHERE role<>'admin' AND email LIKE %s", ("%@demo.in",), one=True)["n"]
+    return render_template("admin/users.html", rows=rows, role_f=role, q=q, demo=demo)
 
 
 def _backfill_requests(uid, city):
@@ -103,13 +104,10 @@ def set_user_status(uid):
     return redirect(request.referrer or url_for("admin.users"))
 
 
-@bp.route("/users/<int:uid>/delete", methods=["POST"])
-@login_required("admin")
-def delete_user(uid):
-    u = query("SELECT * FROM users WHERE user_id=%s AND role<>'admin'", (uid,), one=True)
-    if not u:
-        abort(404)
-    transaction([
+def _delete_stmts(uid):
+    return [
+        ("DELETE FROM request_ignores WHERE user_id=%s OR request_id IN "
+         "(SELECT request_id FROM (SELECT request_id FROM blood_requests WHERE requester_id=%s) t)", (uid, uid)),
         ("DELETE FROM request_responses WHERE donor_id=%s OR request_id IN "
          "(SELECT request_id FROM (SELECT request_id FROM blood_requests WHERE requester_id=%s) t)", (uid, uid)),
         ("DELETE FROM blood_requests WHERE requester_id=%s", (uid,)),
@@ -121,9 +119,29 @@ def delete_user(uid):
         ("DELETE FROM donor_profiles WHERE user_id=%s", (uid,)),
         ("DELETE FROM hospital_profiles WHERE user_id=%s", (uid,)),
         ("DELETE FROM users WHERE user_id=%s", (uid,)),
-    ])
+    ]
+
+
+@bp.route("/users/<int:uid>/delete", methods=["POST"])
+@login_required("admin")
+def delete_user(uid):
+    u = query("SELECT * FROM users WHERE user_id=%s AND role<>'admin'", (uid,), one=True)
+    if not u:
+        abort(404)
+    transaction(_delete_stmts(uid))
     flash(f"{u['full_name']} was removed.", "success")
     return redirect(request.referrer or url_for("admin.users"))
+
+
+@bp.route("/users/delete-demo", methods=["POST"])
+@login_required("admin")
+def delete_demo_users():
+    """Remove every demo account created by seed_demo.py (email ends with @demo.in). Admins are never touched."""
+    rows = query("SELECT user_id FROM users WHERE role<>'admin' AND email LIKE %s", ("%@demo.in",))
+    for r in rows:
+        transaction(_delete_stmts(r["user_id"]))
+    flash(f"Removed {len(rows)} demo account(s).", "success")
+    return redirect(url_for("admin.users"))
 
 
 @bp.route("/requests")
@@ -156,9 +174,31 @@ def set_request_status(rid):
 @bp.route("/requests/<int:rid>/delete", methods=["POST"])
 @login_required("admin")
 def delete_request(rid):
+    query("DELETE FROM request_ignores WHERE request_id=%s", (rid,), commit=True)
     query("DELETE FROM blood_requests WHERE request_id=%s", (rid,), commit=True)
     flash("Request removed.", "success")
     return redirect(url_for("admin.requests"))
+
+
+# ------------------------------------------------------------ my profile
+@bp.route("/profile", methods=["GET", "POST"])
+@login_required("admin")
+def profile():
+    me = query("SELECT * FROM users WHERE user_id=%s", (session["user_id"],), one=True)
+    if request.method == "POST":
+        f = form("full_name", "phone", "city")
+        errors = validate_account({**f, "email": me["email"]}, check_email=False)
+        if f["phone"] == me["phone"]:      # untouched placeholder phone of the auto-created admin is fine
+            errors = [e for e in errors if "mobile" not in e.lower() and "phone" not in e.lower()]
+        if errors:
+            flash_all(errors)
+            return render_template("admin/profile.html", me={**me, **f})
+        query("UPDATE users SET full_name=%s, phone=%s, city=%s WHERE user_id=%s",
+              (f["full_name"], f["phone"], f["city"], me["user_id"]), commit=True)
+        session["name"] = f["full_name"]
+        flash("Profile updated.", "success")
+        return redirect(url_for("admin.profile"))
+    return render_template("admin/profile.html", me=me)
 
 
 # ------------------------------------------------------------ manage administrators

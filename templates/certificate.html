@@ -1,7 +1,7 @@
 {% extends "app_base.html" %}
 {% block title %}Certificate {{ d.code }}{% endblock %}
 {% block heading %}Donation certificate{% endblock %}
-{% block actions %}<button type="button" class="btn primary" onclick="window.print()">Print / Save as PDF</button>{% endblock %}
+{% block actions %}<a class="btn primary" href="{{ url_for('certificates.download', did=d.donation_id) }}">Download PDF</a> <button type="button" class="btn" onclick="window.print()">Print</button>{% endblock %}
 {% block page %}
 <div class="cert">
   <p class="cert-brand">{{ app_name }}</p>

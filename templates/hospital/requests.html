@@ -18,7 +18,8 @@
     <div class="side">{{ urgency_tag(r.urgency) }}{{ status_tag(r.status) }}
       {% if r.status == 'Pending' %}<form method="post" action="{{ url_for('hospital.accept', rid=r.request_id) }}">{{ csrf() }}<button class="btn small success">Approve</button></form>{% endif %}
       <form method="post" action="{{ url_for('hospital.fulfil', rid=r.request_id) }}" data-confirm="Deduct {{ r.units_required }} unit(s) of {{ r.blood_group }} from your stock and mark this request fulfilled?">{{ csrf() }}
-        <button class="btn small primary" {{ 'disabled' if have < r.units_required }} title="{{ 'Not enough stock' if have < r.units_required }}">Fulfil from stock</button></form></div>
+        <button class="btn small primary" {{ 'disabled' if have < r.units_required }} title="{{ 'Not enough stock' if have < r.units_required }}">Fulfil from stock</button></form>
+      <form method="post" action="{{ url_for('hospital.ignore', rid=r.request_id) }}" data-confirm="Ignore this request? It will be hidden from your list.">{{ csrf() }}<button class="btn small">{{ icon('x') }} Ignore</button></form></div>
   </article>{% endfor %}</div>
 {% else %}<div class="card">{% call empty('check-circle', 'No open requests', 'Nothing matches right now.') %}{% endcall %}</div>{% endif %}
 {% endblock %}

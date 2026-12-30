@@ -1,7 +1,9 @@
 """Donation certificates: the admin issues them, the donor can view and print their own."""
 from datetime import datetime
 
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort
+import io
+
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort, send_file
 
 from database import query
 from utils import login_required, donation_code
@@ -78,3 +80,71 @@ def view(did):
     if not d["cert_issued_at"]:
         abort(404)
     return render_template("certificate.html", d=d)
+
+
+@bp.route("/donor/certificates")
+@login_required("donor", "requester")
+def mine():
+    """Donor: look up my own certificate by Donation ID and download it."""
+    q = request.args.get("q", "").strip()
+    rows = [_fill(d) for d in query(SQL + " WHERE d.donor_id=%s ORDER BY d.donation_id DESC", (session["user_id"],))]
+    ready = [d for d in rows if d["cert_issued_at"]]
+    waiting = len(rows) - len(ready)
+    result = None
+    if q:
+        k = q.replace(" ", "").upper()
+        result = next((d for d in rows if d["code"].upper() == k or k in (str(d["donation_id"]), f"{d['donation_id']:05d}")), None)
+        if not result:
+            flash("No donation of yours has that Donation ID. Check the ID (example: BCD-2026-00012).", "error")
+    return render_template("donor/certificates.html", q=q, result=result, ready=ready, waiting=waiting)
+
+
+@bp.route("/certificate/<int:did>/download")
+@login_required("admin", "donor", "requester")
+def download(did):
+    d = _one(did)
+    if session["role"] != "admin" and d["donor_id"] != session["user_id"]:
+        abort(404)
+    if not d["cert_issued_at"]:
+        abort(404)
+    buf = io.BytesIO()
+    _pdf(buf, d)
+    buf.seek(0)
+    return send_file(buf, mimetype="application/pdf", as_attachment=True,
+                     download_name=f"Certificate-{d['code']}.pdf")
+
+
+def _pdf(buf, d):
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.colors import HexColor
+    from reportlab.pdfgen import canvas
+    W, H = landscape(A4)
+    c = canvas.Canvas(buf, pagesize=(W, H))
+    c.setTitle(f"Blood donation certificate {d['code']}")
+    red, ink, grey, green = HexColor("#c0102f"), HexColor("#1c1b1f"), HexColor("#6b6b73"), HexColor("#1a7f37")
+    c.setStrokeColor(red); c.setLineWidth(4); c.rect(24, 24, W - 48, H - 48)
+    c.setLineWidth(1); c.rect(34, 34, W - 68, H - 68)
+    # blood drop
+    cx, top = W / 2, H - 80
+    p = c.beginPath(); p.moveTo(cx, top); p.curveTo(cx + 22, top - 30, cx + 20, top - 52, cx, top - 52)
+    p.curveTo(cx - 20, top - 52, cx - 22, top - 30, cx, top); c.setFillColor(red); c.drawPath(p, fill=1, stroke=0)
+    c.setFillColor(red); c.setFont("Helvetica-Bold", 14); c.drawCentredString(cx, H - 160, "BloodConnect".upper())
+    c.setFillColor(ink); c.setFont("Times-Bold", 34); c.drawCentredString(cx, H - 205, "Certificate of Blood Donation")
+    c.setFont("Helvetica", 13); c.setFillColor(grey); c.drawCentredString(cx, H - 240, "This is to certify that")
+    c.setFillColor(red); c.setFont("Times-BoldItalic", 38); c.drawCentredString(cx, H - 290, d["full_name"])
+    c.setFillColor(ink); c.setFont("Helvetica", 14)
+    units = f"{d['units']} unit{'s' if d['units'] > 1 else ''}"
+    c.drawCentredString(cx, H - 330, f"donated {units} of {d['group']} blood")
+    c.drawCentredString(cx, H - 352, f"at {d['where']}"[:90])
+    c.drawCentredString(cx, H - 374, f"on {d['donated_on'].strftime('%d %b %Y')}.")
+    c.setFillColor(grey); c.setFont("Helvetica-Oblique", 12); c.drawCentredString(cx, H - 408, "Thank you for helping to save lives.")
+    y = 96
+    c.setFillColor(ink); c.setFont("Helvetica", 10)
+    c.drawString(80, y + 14, "Donation ID"); c.setFont("Helvetica-Bold", 13); c.drawString(80, y - 2, d["code"])
+    c.setFont("Helvetica", 10); c.drawString(280, y + 14, "Issued on"); c.setFont("Helvetica-Bold", 13)
+    c.drawString(280, y - 2, d["cert_issued_at"].strftime("%d %b %Y"))
+    sx = W - 80
+    c.setFillColor(green); c.setFont("Helvetica-BoldOblique", 20); c.drawRightString(sx, y + 6, "Admin Approved")
+    c.setStrokeColor(ink); c.setLineWidth(1); c.line(sx - 190, y, sx, y)
+    c.setFillColor(grey); c.setFont("Helvetica", 10); c.drawRightString(sx, y - 14, "Admin signature")
+    c.showPage(); c.save()

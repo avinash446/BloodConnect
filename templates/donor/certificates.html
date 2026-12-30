@@ -1,0 +1,19 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, empty %}
+{% block title %}My certificates{% endblock %}
+{% block heading %}My certificates{% endblock %}
+{% block subheading %}<p class="sub">Type your Donation ID to find and download your certificate.</p>{% endblock %}
+{% block page %}
+<form class="filters" method="get">
+  <div class="field"><label for="q">Donation ID</label><input id="q" name="q" value="{{ q }}" placeholder="BCD-2026-00001" autocomplete="off"></div>
+  <button class="btn dark">{{ icon('search') }} Search</button>{% if q %}<a class="btn" href="{{ url_for('certificates.mine') }}">Clear</a>{% endif %}
+</form>
+{% if waiting %}<div class="callout warn" style="margin-bottom:1.2rem">{{ icon('clock') }}<div>{{ waiting }} donation{{ 's' if waiting != 1 }} still waiting for admin approval. The certificate appears here once approved.</div></div>{% endif %}
+{% if result %}
+<div class="card" style="margin-bottom:1.4rem"><div class="card-head"><h2>Search result</h2></div>
+  {% include "donor/_cert_row.html" %}</div>
+{% endif %}
+<div class="card-head"><h2>All my certificates</h2></div>
+{% if ready %}<div class="card">{% for result in ready %}{% include "donor/_cert_row.html" %}{% endfor %}</div>
+{% else %}<div class="card">{% call empty('heart', 'No certificates yet', 'After a requester confirms your donation and the admin approves it, your certificate will be here.') %}{% endcall %}</div>{% endif %}
+{% endblock %}

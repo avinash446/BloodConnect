@@ -66,8 +66,9 @@ def _matching_requests(p, limit=None):
     sql = ("SELECT r.*, (SELECT COUNT(*) FROM request_responses x WHERE x.request_id=r.request_id) AS offers, "
            "(SELECT COUNT(*) FROM request_responses y WHERE y.request_id=r.request_id AND y.donor_id=%s) AS mine "
            f"FROM blood_requests r WHERE r.status IN ('Pending','In Progress') AND r.needed_by >= %s "
-           f"AND r.blood_group IN ({ph}) AND (r.requester_id IS NULL OR r.requester_id<>%s) ")
-    params = [p["user_id"], date.today()] + can_donate_to(p["blood_group"]) + [p["user_id"]]
+           f"AND r.blood_group IN ({ph}) AND (r.requester_id IS NULL OR r.requester_id<>%s) "
+           "AND r.request_id NOT IN (SELECT i.request_id FROM request_ignores i WHERE i.user_id=%s) ")
+    params = [p["user_id"], date.today()] + can_donate_to(p["blood_group"]) + [p["user_id"], p["user_id"]]
     rows = query(sql + "ORDER BY (r.city LIKE %s) DESC, "
                  "(CASE r.urgency WHEN 'Critical' THEN 0 WHEN 'Urgent' THEN 1 ELSE 2 END), r.needed_by "
                  + (f"LIMIT {int(limit)}" if limit else ""), params + [f"%{p['city']}%"])
@@ -125,6 +126,19 @@ def respond(rid):
                      f"{p['full_name']} ({p['blood_group']}) will donate. Call {p['phone']}.")
     flash("Thank you! The requester can now see your contact details and will call you.", "success")
     return redirect(url_for("donor.history"))
+
+
+@bp.route("/ignore/<int:rid>", methods=["POST"])
+@donor_required
+def ignore(rid):
+    """Hide a request from my list (I cannot / do not want to help with it)."""
+    uid = session["user_id"]
+    if query("SELECT 1 FROM blood_requests WHERE request_id=%s", (rid,), one=True) and \
+            not query("SELECT 1 FROM request_ignores WHERE user_id=%s AND request_id=%s", (uid, rid), one=True):
+        query("INSERT INTO request_ignores (user_id, request_id, created_at) VALUES (%s,%s,%s)",
+              (uid, rid, datetime.now()), commit=True)
+    flash("Request ignored. It will not be shown to you again.", "success")
+    return redirect(request.referrer or url_for("donor.requests"))
 
 
 @bp.route("/withdraw/<int:rid>", methods=["POST"])

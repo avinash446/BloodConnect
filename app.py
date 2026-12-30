@@ -17,7 +17,9 @@ def create_app():
     app.secret_key = config.SECRET_KEY
     app.permanent_session_lifetime = timedelta(hours=8)
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
-                      SESSION_COOKIE_SECURE=os.getenv("FORCE_HTTPS", "0") == "1")
+                      SESSION_COOKIE_SECURE=os.getenv("FORCE_HTTPS", "0") == "1",
+                      # Firebase Hosting only forwards a cookie named __session to Cloud Run
+                      SESSION_COOKIE_NAME="__session")
     # hosting platforms put a proxy in front of the app; trust its https / host headers
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
@@ -40,6 +42,13 @@ def create_app():
     from routes.certificates import bp as cert_bp
     for bp in (public_bp, donor_bp, requester_bp, hospital_bp, admin_bp, verify_bp, notif_bp, account_bp, member_bp, cert_bp):
         app.register_blueprint(bp)
+
+    @app.after_request
+    def no_shared_cache(resp):
+        """Firebase's CDN must never cache a logged-in page and show it to somebody else."""
+        if not request.path.startswith("/static") and "Cache-Control" not in resp.headers:
+            resp.headers["Cache-Control"] = "private, no-store"
+        return resp
 
     @app.route("/live")
     def live():

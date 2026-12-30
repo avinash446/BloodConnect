@@ -7,7 +7,7 @@
   <div>
     <div class="card-head"><h2>Donation history</h2></div>
     {% if donations %}<div class="table-wrap"><table><thead><tr><th>Donation ID</th><th>Date</th><th>Where</th><th>Units</th><th>Certificate</th></tr></thead><tbody>
-      {% for d in donations %}<tr><td class="cell-title">{{ donation_code(d) }}</td><td>{{ d.donated_on|dmy }}</td><td>{{ d.place or d.org_name or '—' }}</td><td>{{ d.units }}</td><td>{% if d.cert_issued_at %}<a class="btn small primary" href="{{ url_for('certificates.view', did=d.donation_id) }}">View certificate</a>{% else %}<span class="tag amber">Awaiting admin approval</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+      {% for d in donations %}<tr><td class="cell-title">{{ donation_code(d) }}</td><td>{{ d.donated_on|dmy }}</td><td>{{ d.place or d.org_name or '—' }}</td><td>{{ d.units }}</td><td>{% if d.cert_issued_at %}<a class="btn small primary" href="{{ url_for('certificates.view', did=d.donation_id) }}">View</a> <a class="btn small" href="{{ url_for('certificates.download', did=d.donation_id) }}">PDF</a>{% else %}<span class="tag amber">Awaiting admin approval</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
     {% else %}<div class="card">{% call empty('heart', 'No donations recorded yet', 'A requester or hospital records your donation after you give blood. The admin then approves it.') %}{% endcall %}</div>{% endif %}
   </div>
   <div>

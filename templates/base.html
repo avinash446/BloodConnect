@@ -9,7 +9,7 @@
 <title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,750&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=web3">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=web5">
 </head>
 <body {% if session.user_id %}data-live="{{ live_sig }}"{% endif %}>
 <div id="topload" aria-hidden="true"></div>
@@ -18,7 +18,7 @@
 {% set logged_in = session.user_id %}
 {% set NAV = {
  'guest': [('public.index','Home'),('public.availability','Blood availability'),('public.find_donors','Find donors'),('hospital.login','Hospital login'),('admin.login','Admin login')],
- 'member': [('member.home','Home'),('requester.new_request','Request blood'),('requester.dashboard','Request status'),('donor.requests','Donate blood'),('donor.history','My donations'),('public.find_donors','Find donors'),('public.availability','Blood availability')],
+ 'member': [('member.home','Home'),('requester.new_request','Request blood'),('requester.dashboard','Request status'),('donor.requests','Donate blood'),('donor.history','My donations'),('member.donation_status','Donation status'),('certificates.mine','Certificates'),('public.find_donors','Find donors'),('public.availability','Blood availability')],
  'hospital': [('hospital.dashboard','Blood stock'),('hospital.requests','Open requests'),('hospital.donations','Donations'),('public.find_donors','Find donors'),('public.availability','Blood availability')],
  'admin': [('admin.dashboard','Overview'),('admin.users','Users'),('admin.admins','Admins'),('admin.requests','All requests'),('certificates.index','Certificates'),('public.availability','Blood availability')],
 } %}
@@ -36,8 +36,8 @@
     <div class="account">
     {% if logged_in %}
       {% if role != 'admin' %}<a class="bell {{ 'active' if request.endpoint == 'notifications.index' }}" href="{{ url_for('notifications.index') }}">{{ icon('bell') }}<span>Notifications</span>{% if unread_count %} <span class="count">{{ unread_count }}</span>{% endif %}</a>{% endif %}
-      {% set profile_ep = {'hospital':'hospital.profile','admin':'account.change_password'}.get(role, 'member.profile') %}
-      <a class="who" href="{{ url_for(profile_ep) }}" title="{{ 'Change password' if role == 'admin' else 'My profile' }}"><span class="avatar">{{ user_name[:1]|upper }}</span><span>{{ 'Change password' if role == 'admin' else 'My profile' }}</span></a>
+      {% set profile_ep = {'hospital':'hospital.profile','admin':'admin.profile'}.get(role, 'member.profile') %}
+      <a class="who" href="{{ url_for(profile_ep) }}" title="My profile"><span class="avatar">{{ user_name[:1]|upper }}</span><span>My profile</span></a>
       <form method="post" action="{{ url_for('public.logout') }}">{{ csrf() }}<button type="submit" class="btn small logout">{{ icon('logout') }} Log out</button></form>
     {% else %}
       <a class="btn small" href="{{ url_for('public.choose_login') }}">Log in</a>

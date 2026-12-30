@@ -66,7 +66,9 @@ def dashboard():
     stock = _stock(hid)
     from notify import _near   # same city matching as the alerts (Bangalore = Bengaluru)
     open_reqs = sum(1 for r in query("SELECT city FROM blood_requests WHERE status IN ('Pending','In Progress') "
-                                     "AND needed_by >= %s", (date.today(),)) if _near(r["city"], me["city"]))
+                                     "AND needed_by >= %s AND request_id NOT IN "
+                                     "(SELECT i.request_id FROM request_ignores i WHERE i.user_id=%s)",
+                                     (date.today(), hid)) if _near(r["city"], me["city"]))
     recent = query("SELECT d.*, u.full_name FROM donations d JOIN users u ON u.user_id=d.donor_id "
                    "WHERE d.hospital_id=%s ORDER BY d.donation_id DESC LIMIT 5", (hid,))
     fulfilled = query("SELECT COUNT(*) AS n FROM blood_requests WHERE fulfilled_by=%s", (hid,), one=True)["n"]
@@ -98,14 +100,27 @@ def requests():
     bg = request.args.get("blood_group", "")
     city = request.args.get("city", "").strip()
     sql = ("SELECT r.*, (SELECT COUNT(*) FROM request_responses x WHERE x.request_id=r.request_id) AS offers "
-           "FROM blood_requests r WHERE r.status IN ('Pending','In Progress') AND r.needed_by >= %s")
-    params = [date.today()]
+           "FROM blood_requests r WHERE r.status IN ('Pending','In Progress') AND r.needed_by >= %s "
+           "AND r.request_id NOT IN (SELECT i.request_id FROM request_ignores i WHERE i.user_id=%s)")
+    params = [date.today(), hid]
     if bg in config.BLOOD_GROUPS:
         sql += " AND r.blood_group=%s"; params.append(bg)
     if city:
         sql += " AND r.city LIKE %s"; params.append(f"%{city}%")
     rows = query(sql + " ORDER BY (CASE r.urgency WHEN 'Critical' THEN 0 WHEN 'Urgent' THEN 1 ELSE 2 END), r.needed_by", params)
     return render_template("hospital/requests.html", reqs=rows, stock=_stock(hid), bg=bg, city=city)
+
+
+@bp.route("/requests/<int:rid>/ignore", methods=["POST"])
+@login_required("hospital")
+def ignore(rid):
+    hid = session["user_id"]
+    if query("SELECT 1 FROM blood_requests WHERE request_id=%s", (rid,), one=True) and \
+            not query("SELECT 1 FROM request_ignores WHERE user_id=%s AND request_id=%s", (hid, rid), one=True):
+        query("INSERT INTO request_ignores (user_id, request_id, created_at) VALUES (%s,%s,%s)",
+              (hid, rid, datetime.now()), commit=True)
+    flash("Request ignored. It will not be shown to you again.", "success")
+    return redirect(url_for("hospital.requests"))
 
 
 @bp.route("/requests/<int:rid>/fulfil", methods=["POST"])

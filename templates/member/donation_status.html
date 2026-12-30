@@ -1,0 +1,22 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, empty %}
+{% block title %}Donation status{% endblock %}
+{% block heading %}Donation status{% endblock %}
+{% block subheading %}<p class="sub">Track every donation: requester confirms, the admin approves, then the certificate goes to the donor.</p>{% endblock %}
+{% block page %}
+{% if pending %}<div class="callout warn" style="margin-bottom:1.2rem">{{ icon('clock') }}<div><strong>{{ pending }} donation{{ 's' if pending != 1 }} waiting for admin approval.</strong> This page updates by itself.</div></div>{% endif %}
+{% if rows %}<div class="req-list">{% for d in rows %}
+  <article class="card donation-card">
+    <div class="donation-head">
+      <div><div class="cell-title">{{ d.code }}</div>
+        <div class="cell-sub">{{ 'You donated' if d.as_donor else d.donor_name ~ ' donated for ' ~ d.patient_name }} · {{ d.units }} unit{{ 's' if d.units > 1 }} · {{ d.donated_on|dmy }} · {{ d.where }}</div></div>
+      {% if d.approved %}<span class="tag green">{{ icon('check') }} Approved</span>{% else %}<span class="tag amber">{{ icon('clock') }} Awaiting admin approval</span>{% endif %}
+    </div>
+    <ol class="dstatus">{% for s in steps %}{% set n = loop.index %}
+      <li class="{{ 'done' if n <= d.step else '' }}{{ ' current' if n == d.step + 1 or (n == 3 and not d.approved) }}"><span class="dot">{% if n <= d.step %}{{ icon('check') }}{% else %}{{ n }}{% endif %}</span>
+        <b>{{ s }}</b><small>{{ d.when[n-1]|dmy if n <= d.step and d.when[n-1] else ('Waiting' if n == 3 and not d.approved else '') }}</small></li>{% endfor %}</ol>
+    {% if d.approved and d.as_donor %}<div style="margin-top:.8rem"><a class="btn small primary" href="{{ url_for('certificates.view', did=d.donation_id) }}">View certificate</a>
+      <a class="btn small" href="{{ url_for('certificates.download', did=d.donation_id) }}">{{ icon('download') }} Download PDF</a></div>{% endif %}
+  </article>{% endfor %}</div>
+{% else %}<div class="card">{% call empty('heart', 'No donations yet', 'When a requester marks that a donor donated, it appears here with its status.') %}{% endcall %}</div>{% endif %}
+{% endblock %}

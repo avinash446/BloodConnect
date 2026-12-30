@@ -3,6 +3,10 @@
 {% block title %}Users{% endblock %}
 {% block heading %}Users{% endblock %}
 {% block page %}
+{% if demo %}<div class="card" style="margin-bottom:1rem;display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap">
+  <span><strong>{{ demo }}</strong> demo account(s) (@demo.in) found.</span>
+  <form method="post" action="{{ url_for('admin.delete_demo_users') }}" data-confirm="Permanently delete all {{ demo }} demo accounts and their data? Real users are not affected.">{{ csrf() }}<button class="btn danger">{{ icon('trash') }} Remove demo accounts</button></form>
+</div>{% endif %}
 <form class="filters" method="get">
   <div class="field"><label for="q">Search</label><input id="q" name="q" value="{{ q }}" placeholder="Name, email, phone or city"></div>
   <div class="field"><label for="role">Type</label><select id="role" name="role"><option value="">All</option>{% for r, l in [('donor','Members (donors)'),('requester','Members (patients only)'),('hospital','Hospitals')] %}<option value="{{ r }}" {{ 'selected' if role_f == r }}>{{ l }}</option>{% endfor %}</select></div>

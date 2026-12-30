@@ -119,4 +119,13 @@ CREATE TABLE IF NOT EXISTS donation_details (
   blood_group    VARCHAR(5) NOT NULL,
   cert_issued_at DATETIME NULL,
   FOREIGN KEY (donation_id) REFERENCES donations(donation_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS request_ignores (
+  user_id    INT NOT NULL,
+  request_id INT NOT NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (user_id, request_id),
+  FOREIGN KEY (user_id)    REFERENCES users(user_id) ON DELETE CASCADE,
+  FOREIGN KEY (request_id) REFERENCES blood_requests(request_id) ON DELETE CASCADE
 )

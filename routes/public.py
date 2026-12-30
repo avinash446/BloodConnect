@@ -143,5 +143,5 @@ def change_password():
               (generate_password_hash(new), uid), commit=True)
         flash("Password changed successfully.", "success")
     target = {"donor": "member.profile", "requester": "member.profile",
-              "hospital": "hospital.profile", "admin": "admin.dashboard"}[session["role"]]
+              "hospital": "hospital.profile", "admin": "admin.profile"}[session["role"]]
     return redirect(url_for(target))

@@ -39,6 +39,12 @@ def live_state(uid, role):
                      "WHERE x.request_id=r.request_id) AS offers FROM blood_requests r "
                      "WHERE r.requester_id=%s ORDER BY r.request_id", (uid,))
         parts += [f"{r['request_id']}:{r['status']}:{r['offers']}" for r in rows]
+        # donation approval status (donor side and requester side) so the status page updates by itself
+        dn = query("SELECT d.donation_id, (x.cert_issued_at IS NOT NULL) AS ok FROM donations d "
+                   "LEFT JOIN donation_details x ON x.donation_id=d.donation_id "
+                   "LEFT JOIN blood_requests q ON q.request_id=d.request_id "
+                   "WHERE d.donor_id=%s OR q.requester_id=%s ORDER BY d.donation_id", (uid, uid))
+        parts += [f"d{r['donation_id']}:{int(r['ok'])}" for r in dn]
     elif role == "admin":
         r = query("SELECT (SELECT COUNT(*) FROM users) AS u, (SELECT COUNT(*) FROM blood_requests) AS q", one=True)
         parts += [str(r["u"]), str(r["q"])]
@@ -75,10 +81,8 @@ def notify_new_request(rid, r, base_url, requester_id=None):
     banks = query(
         "SELECT u.user_id, u.email, u.city, h.org_name FROM users u "
         "JOIN hospital_profiles h ON h.user_id=u.user_id WHERE u.role='hospital' AND u.status='active'")
-    local = [x for x in banks if _near(x["city"], r["city"])]
-    # A hospital / blood bank must never miss a request just because it typed its city differently:
-    # if nobody matches the city, alert every approved hospital / blood bank.
-    banks = local or banks
+    # Every approved hospital / blood bank gets the alert at the same moment as the donors
+    # (each of them can press "Ignore" on a request that is not for them).
 
     title = f"{r['urgency']}: {r['blood_group']} blood needed in {r['city']}"
     body = (f"{r['units_required']} unit(s) of {r['blood_group']} needed at {r['hospital_name']}, {r['city']} "

@@ -21,5 +21,6 @@
     {% else %}
       <button class="btn small" disabled title="You cannot donate right now">I can donate</button>
     {% endif %}
+    {% if not r.mine %}<form method="post" action="{{ url_for('donor.ignore', rid=r.request_id) }}" data-confirm="Ignore this request? It will be hidden from your list.">{{ csrf() }}<button class="btn small">{{ icon('x') }} Ignore</button></form>{% endif %}
   </div>
 </article>
